@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { currentRow, orderRows, parseOrder, toggleStep } from "./order";
+import { currentRow, orderRows, parseOrder, togglePart, toggleStep } from "./order";
+import { markOf } from "./life";
 import { emptyDay, type Habit } from "./life";
 
 const TEXT = `# Порядок дня
@@ -41,4 +42,24 @@ test("a habit not due that day is left out and the steps are numbered as shown",
   const friday = { title: "Жума", status: "active", freq: ["пт"] } as unknown as Habit;
   const rows = orderRows(parseOrder("1. [[Фаджр]]\n2. [[Жума]]\n3. Завтрак"), emptyDay("2030-01-07"), [...habits, friday]);
   assert.deepEqual(rows.map((r) => `${r.n} ${r.label}`), ["1 Фаджр", "2 Завтрак"]);
+});
+
+test("a habit on two lines is two parts; the habit is done only when both are", () => {
+  const items = parseOrder("1. [[Зубы|Чистка зубов утром]]\n2. Завтрак\n3. [[Зубы|Чистка зубов вечером]]");
+  const hs = [{ title: "Зубы", status: "active", freq: "daily" }] as unknown as Habit[];
+  let d = emptyDay("2030-01-07");
+  assert.deepEqual(orderRows(items, d, hs).map((r) => `${r.kind} ${r.label}`), ["part Чистка зубов утром", "step Завтрак", "part Чистка зубов вечером"]);
+  d = togglePart(d, items, "Зубы", "Чистка зубов утром");
+  assert.equal(markOf(d, "Зубы"), undefined);
+  d = togglePart(d, items, "Зубы", "Чистка зубов вечером");
+  assert.equal(markOf(d, "Зубы"), "done");
+  d = togglePart(d, items, "Зубы", "Чистка зубов утром");
+  assert.equal(markOf(d, "Зубы"), undefined);
+  assert.deepEqual(d.done, ["Чистка зубов вечером"]);
+  // marked in the survey: both parts show done; unticking one leaves the other
+  const marked = { ...emptyDay("2030-01-07"), habitsDone: ["Зубы"] };
+  assert.deepEqual(orderRows(items, marked, hs).filter((r) => r.kind === "part").map((r) => r.state), ["done", "done"]);
+  const un = togglePart(marked, items, "Зубы", "Чистка зубов вечером");
+  assert.equal(markOf(un, "Зубы"), undefined);
+  assert.deepEqual(un.done, ["Чистка зубов утром"]);
 });

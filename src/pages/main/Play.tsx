@@ -18,7 +18,7 @@ import { PERIODS, byPeriod, periodAt, withPeriod, type PeriodKey } from "../../l
 import { THEMES } from "../../lib/themes";
 import { TaskLine, short } from "./parts";
 import DayOrder from "./DayOrder";
-import { parseOrder, toggleStep } from "../../lib/order";
+import { parseOrder, togglePart, toggleStep } from "../../lib/order";
 import sceneFajr from "../../assets/play/scene-fajr.webp";
 import sceneZuhr from "../../assets/play/scene-zuhr.webp";
 import sceneAsr from "../../assets/play/scene-asr.webp";
@@ -217,7 +217,8 @@ function PlayDay({ life, vault, today, date, setDate }: { life: Life; vault: Vau
       </div>
       {ordering && <DayOrder items={order} day={day} habits={habits} date={date} onClose={() => setOrdering(false)}
         onHabit={(h) => { const m = markOf(day, h); mark(h, m === "done" || m === "late" ? undefined : "done"); }}
-        onTask={toggleTask} onStep={(label) => edit((d) => toggleStep(d, label))} />}
+        onTask={toggleTask} onStep={(label) => edit((d) => toggleStep(d, label))}
+        onPart={(title, label) => edit((d) => togglePart(d, order, title, label))} />}
       {error && <p className="g-error" role="alert">Не записал: {error}</p>}
       {day.closed && <p className="g-error">Этот день закрыт — его не правят.</p>}
 
