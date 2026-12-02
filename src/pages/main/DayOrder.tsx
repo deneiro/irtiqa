@@ -7,7 +7,7 @@ import { TaskLine } from "./parts";
 const STATE_WORD: Record<OrderRow["state"], string> = { done: "сделано", late: "поздно", failed: "не сделано", open: "" };
 
 /** The order of the day, opened from the mountain: one step after another, the one to do now lit. */
-export default function DayOrder({ items, day, habits, date, onHabit, onTask, onStep, onClose }: {
+export default function DayOrder({ items, day, habits, date, onHabit, onTask, onStep, onPart, onClose }: {
   items: OrderItem[];
   day: Day;
   habits: Habit[];
@@ -15,6 +15,7 @@ export default function DayOrder({ items, day, habits, date, onHabit, onTask, on
   onHabit: (title: string) => void;
   onTask: (index: number) => void;
   onStep: (label: string) => void;
+  onPart: (title: string, label: string) => void;
   onClose: () => void;
 }) {
   const rows = useMemo(() => orderRows(items, day, habits), [items, day, habits]);
@@ -31,6 +32,7 @@ export default function DayOrder({ items, day, habits, date, onHabit, onTask, on
     if (r.kind === "habit") onHabit(r.title);
     else if (r.kind === "task") onTask(r.index);
     else if (r.kind === "step") onStep(r.label);
+    else if (r.kind === "part") onPart(r.title, r.label);
   };
   return createPortal(
     <div className="g-play g-orderwrap g-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

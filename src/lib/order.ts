@@ -5,8 +5,11 @@
  *   `Подпись · @фаджр`             the day's tasks of that part, one by one;
  *   `Подпись · @задачи`            every task of the day no part above has taken;
  *   any other text                 a step; done means a line with its text in «Сделано».
+ * A habit that stands on several lines is split into parts (Eldar, 2026-12-02: brushing in the morning
+ * and the evening, «и только если сделаешь оба, отмечается»): each part is a step named by its alias,
+ * and the habit is marked done when every part is (`togglePart`).
  */
-import { habitDue, markOf, type Day, type Habit } from "./life";
+import { habitDue, markOf, withMark, type Day, type Habit } from "./life";
 import { parsePeriod, periodOf, type PeriodKey } from "./periods";
 
 export const ORDER_REL = "life/order.md";
@@ -38,6 +41,7 @@ export type OrderState = "done" | "late" | "failed" | "open";
 
 export type OrderRow =
   | { kind: "habit"; n: string; label: string; note: string; title: string; state: OrderState }
+  | { kind: "part"; n: string; label: string; note: string; title: string; state: OrderState }
   | { kind: "step"; n: string; label: string; note: string; state: OrderState }
   | { kind: "head"; n: string; label: string; note: string; state: OrderState; count: number }
   | { kind: "task"; n: string; label: string; note: string; index: number; state: OrderState };
@@ -49,12 +53,17 @@ export type OrderRow =
 export function orderRows(items: OrderItem[], day: Day, habits: Habit[]): OrderRow[] {
   const taken = new Set(items.flatMap((it) => (it.kind === "tasks" && it.period !== "rest" ? [it.period] : [])));
   const rows: OrderRow[] = [];
+  const lines = new Map<string, number>();
+  for (const it of items) if (it.kind === "habit") lines.set(it.title, (lines.get(it.title) ?? 0) + 1);
   let k = 0;
   items.forEach((it) => {
     const habit = it.kind === "habit" ? habits.find((h) => h.title === it.title) : undefined;
     if (habit && !habitDue(habit, day.date)) return;
     const n = String(++k);
-    if (it.kind === "habit" && habit) {
+    if (it.kind === "habit" && habit && (lines.get(it.title) ?? 0) > 1) {
+      const m = markOf(day, it.title);
+      rows.push({ kind: "part", n, label: it.label, note: it.note, title: it.title, state: day.done.includes(it.label) || m === "done" || m === "late" ? "done" : "open" });
+    } else if (it.kind === "habit" && habit) {
       const m = markOf(day, it.title);
       rows.push({ kind: "habit", n, label: it.label, note: it.note, title: it.title, state: m === "done" ? "done" : m === "late" ? "late" : m === "failed" ? "failed" : "open" });
     } else if (it.kind === "tasks") {
@@ -82,4 +91,16 @@ export function currentRow(rows: OrderRow[]): number {
 /** «Сделано» with a step ticked or unticked. */
 export function toggleStep(day: Day, label: string): Day {
   return { ...day, done: day.done.includes(label) ? day.done.filter((x) => x !== label) : [...day.done, label] };
+}
+
+/** A part of a split habit ticked or unticked; the habit is done exactly when all its parts are. */
+export function togglePart(day: Day, items: OrderItem[], title: string, label: string): Day {
+  const parts = items.flatMap((it) => (it.kind === "habit" && it.title === title ? [it.label] : []));
+  const m = markOf(day, title);
+  // a habit marked done elsewhere (the evening survey) counts every part as done: unticking one starts from all of them
+  let d: Day = m === "done" || m === "late" ? { ...day, done: [...day.done, ...parts.filter((p) => !day.done.includes(p))] } : day;
+  d = toggleStep(d, label);
+  const all = parts.every((p) => d.done.includes(p));
+  if (all) return m === "done" || m === "late" ? d : withMark(d, title, "done");
+  return m === "done" || m === "late" ? withMark(d, title, undefined) : d;
 }
