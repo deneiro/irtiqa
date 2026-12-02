@@ -6,7 +6,7 @@
  *   `Подпись · @задачи`            every task of the day no part above has taken;
  *   any other text                 a step; done means a line with its text in «Сделано».
  */
-import { markOf, type Day, type Habit } from "./life";
+import { habitDue, markOf, type Day, type Habit } from "./life";
 import { parsePeriod, periodOf, type PeriodKey } from "./periods";
 
 export const ORDER_REL = "life/order.md";
@@ -42,13 +42,19 @@ export type OrderRow =
   | { kind: "head"; n: string; label: string; note: string; state: OrderState; count: number }
   | { kind: "task"; n: string; label: string; note: string; index: number; state: OrderState };
 
-/** The order laid over a day: what each step stands at. A habit with no active file is an ordinary step. */
+/**
+ * The order laid over a day: what each step stands at. A habit with no active file is an ordinary step;
+ * a habit not due that day (Жума on a Monday) is left out, and the steps are numbered as shown.
+ */
 export function orderRows(items: OrderItem[], day: Day, habits: Habit[]): OrderRow[] {
   const taken = new Set(items.flatMap((it) => (it.kind === "tasks" && it.period !== "rest" ? [it.period] : [])));
   const rows: OrderRow[] = [];
-  items.forEach((it, k) => {
-    const n = String(k + 1);
-    if (it.kind === "habit" && habits.some((h) => h.title === it.title)) {
+  let k = 0;
+  items.forEach((it) => {
+    const habit = it.kind === "habit" ? habits.find((h) => h.title === it.title) : undefined;
+    if (habit && !habitDue(habit, day.date)) return;
+    const n = String(++k);
+    if (it.kind === "habit" && habit) {
       const m = markOf(day, it.title);
       rows.push({ kind: "habit", n, label: it.label, note: it.note, title: it.title, state: m === "done" ? "done" : m === "late" ? "late" : m === "failed" ? "failed" : "open" });
     } else if (it.kind === "tasks") {

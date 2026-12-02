@@ -14,7 +14,7 @@ const TEXT = `# Порядок дня
 5. Остаток дел · @задачи
 6. [[Иша]]`;
 
-const habits = [{ title: "Фаджр" }, { title: "Иша" }] as Habit[];
+const habits = [{ title: "Фаджр", status: "active", freq: "daily" }, { title: "Иша", status: "active", freq: "daily" }] as unknown as Habit[];
 
 test("the order reads habits, task groups and steps; prose is not a step", () => {
   assert.deepEqual(parseOrder(TEXT), [
@@ -35,4 +35,10 @@ test("laid over a day: marks, tasks by part, the rest, steps in «Сделано
   ]);
   assert.equal(rows[currentRow(rows)].n, "3.2");
   assert.deepEqual(toggleStep(toggleStep(d, "Обед"), "Завтрак").done, ["Обед"]);
+});
+
+test("a habit not due that day is left out and the steps are numbered as shown", () => {
+  const friday = { title: "Жума", status: "active", freq: ["пт"] } as unknown as Habit;
+  const rows = orderRows(parseOrder("1. [[Фаджр]]\n2. [[Жума]]\n3. Завтрак"), emptyDay("2030-01-07"), [...habits, friday]);
+  assert.deepEqual(rows.map((r) => `${r.n} ${r.label}`), ["1 Фаджр", "2 Завтрак"]);
 });
