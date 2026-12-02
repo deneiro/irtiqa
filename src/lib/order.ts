@@ -1,0 +1,79 @@
+/**
+ * The order of the day (Eldar, 2026-12-02: «когда я нажимаю на гору, у меня список дел на день по порядку»).
+ * `life/order.md` is a numbered list in his words; a line is one of
+ *   `[[Привычка]] — заметка`      a habit, marked as everywhere else;
+ *   `Подпись · @фаджр`             the day's tasks of that part, one by one;
+ *   `Подпись · @задачи`            every task of the day no part above has taken;
+ *   any other text                 a step; done means a line with its text in «Сделано».
+ */
+import { markOf, type Day, type Habit } from "./life";
+import { parsePeriod, periodOf, type PeriodKey } from "./periods";
+
+export const ORDER_REL = "life/order.md";
+
+export type OrderItem =
+  | { kind: "habit"; title: string; label: string; note: string }
+  | { kind: "tasks"; label: string; period: PeriodKey | "rest" }
+  | { kind: "step"; label: string };
+
+export function parseOrder(text: string | null | undefined): OrderItem[] {
+  const out: OrderItem[] = [];
+  for (const raw of (text ?? "").split("\n")) {
+    const m = raw.match(/^\s*\d+[.)]\s+(.+?)\s*$/);
+    if (!m) continue;
+    const line = m[1];
+    const link = line.match(/^\[\[([^\]|#]+)(?:\|([^\]]+))?\]\]\s*(?:[—–-]\s*(.*))?$/);
+    if (link) { out.push({ kind: "habit", title: link[1].trim(), label: (link[2] ?? link[1]).trim(), note: (link[3] ?? "").trim() }); continue; }
+    const tag = line.match(/^(.*?)\s*·\s*@(\S+)$/);
+    if (tag) {
+      const key = tag[2].toLowerCase() === "задачи" ? "rest" : parsePeriod(tag[2]);
+      if (key) { out.push({ kind: "tasks", label: tag[1].trim(), period: key }); continue; }
+    }
+    out.push({ kind: "step", label: line });
+  }
+  return out;
+}
+
+export type OrderState = "done" | "late" | "failed" | "open";
+
+export type OrderRow =
+  | { kind: "habit"; n: string; label: string; note: string; title: string; state: OrderState }
+  | { kind: "step"; n: string; label: string; note: string; state: OrderState }
+  | { kind: "head"; n: string; label: string; note: string; state: OrderState; count: number }
+  | { kind: "task"; n: string; label: string; note: string; index: number; state: OrderState };
+
+/** The order laid over a day: what each step stands at. A habit with no active file is an ordinary step. */
+export function orderRows(items: OrderItem[], day: Day, habits: Habit[]): OrderRow[] {
+  const taken = new Set(items.flatMap((it) => (it.kind === "tasks" && it.period !== "rest" ? [it.period] : [])));
+  const rows: OrderRow[] = [];
+  items.forEach((it, k) => {
+    const n = String(k + 1);
+    if (it.kind === "habit" && habits.some((h) => h.title === it.title)) {
+      const m = markOf(day, it.title);
+      rows.push({ kind: "habit", n, label: it.label, note: it.note, title: it.title, state: m === "done" ? "done" : m === "late" ? "late" : m === "failed" ? "failed" : "open" });
+    } else if (it.kind === "tasks") {
+      const tasks = day.tasks.map((t, index) => ({ t, index })).filter(({ t }) => {
+        const p = periodOf(t.text);
+        return it.period === "rest" ? !p || !taken.has(p) : p === it.period;
+      });
+      const left = tasks.filter(({ t }) => !t.done).length;
+      rows.push({ kind: "head", n, label: it.label, note: tasks.length ? `${tasks.length - left} из ${tasks.length}` : "задач нет", state: left ? "open" : "done", count: tasks.length });
+      tasks.forEach(({ t, index }, j) => rows.push({ kind: "task", n: `${n}.${j + 1}`, label: t.text, note: "", index, state: t.done ? "done" : "open" }));
+    } else {
+      const label = it.kind === "habit" ? it.label : it.label;
+      const note = it.kind === "habit" ? it.note : "";
+      rows.push({ kind: "step", n, label, note, state: day.done.includes(label) ? "done" : "open" });
+    }
+  });
+  return rows;
+}
+
+/** The step to do now: the first one not done, a task rather than its group. */
+export function currentRow(rows: OrderRow[]): number {
+  return rows.findIndex((r) => r.kind !== "head" && r.state === "open");
+}
+
+/** «Сделано» with a step ticked or unticked. */
+export function toggleStep(day: Day, label: string): Day {
+  return { ...day, done: day.done.includes(label) ? day.done.filter((x) => x !== label) : [...day.done, label] };
+}

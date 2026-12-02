@@ -17,6 +17,8 @@ import { prayerTimes, type PrayerTimes } from "../../lib/maghrib";
 import { PERIODS, byPeriod, periodAt, withPeriod, type PeriodKey } from "../../lib/periods";
 import { THEMES } from "../../lib/themes";
 import { TaskLine, short } from "./parts";
+import DayOrder from "./DayOrder";
+import { parseOrder, toggleStep } from "../../lib/order";
 import sceneFajr from "../../assets/play/scene-fajr.webp";
 import sceneZuhr from "../../assets/play/scene-zuhr.webp";
 import sceneAsr from "../../assets/play/scene-asr.webp";
@@ -134,6 +136,8 @@ function PlayDay({ life, vault, today, date, setDate }: { life: Life; vault: Vau
   const level = overallLevelProgress(restXp + dayXp);
   const open = useCallback((p: string) => !isToday || prayerOpen(p, now, times), [isToday, now, times]);
   const [later, setLater] = useState<Set<string>>(() => new Set());
+  const order = useMemo(() => parseOrder(life.order), [life.order]);
+  const [ordering, setOrdering] = useState(false);
   const queue = useMemo(() => asks(habits, day, date, open).filter((a) => !later.has(a.id)), [habits, day, date, open, later]);
 
   // what just happened: XP gained, a camp taken, a level reached
@@ -178,13 +182,14 @@ function PlayDay({ life, vault, today, date, setDate }: { life: Life; vault: Vau
   return (
     <div className="g-play">
       <div className="g-top">
-        <Scene pct={score.pct} period={period} party={party} camps={camps} past={!isToday}>
+        <Scene pct={score.pct} period={period} party={party} camps={camps} past={!isToday} onMountain={() => setOrdering(true)}>
           <div className="g-date">
             <div className="g-kick">{WD[weekdayIndex(date)]} · неделя {Number(isoWeekKey(date).slice(-2))}{!isToday && " · не сегодня"}</div>
             <h1>{dayMonth(date)}</h1>
           </div>
           <div className="g-nav">
             <button onClick={() => setDate(addDays(date, -1))} aria-label="День назад">←</button>
+            <button className="wide" onClick={() => setOrdering(true)}>порядок дня</button>
             {!isToday && <button className="wide" onClick={() => setDate(today)}>сегодня</button>}
             <button onClick={() => setDate(addDays(date, 1))} disabled={date >= today} aria-label="День вперёд">→</button>
           </div>
@@ -210,6 +215,9 @@ function PlayDay({ life, vault, today, date, setDate }: { life: Life; vault: Vau
         </div>
         <div className="g-parts">{score.parts.filter((p) => p.of > 0).map((p) => <div key={p.key} className={`g-part ${p.key}${p.got === p.of ? " full" : ""}`}><span>{p.label}</span><i><u style={{ width: `${(p.got / p.of) * 100}%` }} /></i></div>)}</div>
       </div>
+      {ordering && <DayOrder items={order} day={day} habits={habits} date={date} onClose={() => setOrdering(false)}
+        onHabit={(h) => { const m = markOf(day, h); mark(h, m === "done" || m === "late" ? undefined : "done"); }}
+        onTask={toggleTask} onStep={(label) => edit((d) => toggleStep(d, label))} />}
       {error && <p className="g-error" role="alert">Не записал: {error}</p>}
       {day.closed && <p className="g-error">Этот день закрыт — его не правят.</p>}
 
@@ -407,7 +415,7 @@ const SPARKS = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.
  * night), the trail with its camps drawn over the ridge, and a lantern at the height taken. The picture and the trail
  * share one coordinate space, so they stay together at any size of the window.
  */
-function Scene({ pct, period, party, camps, past, children }: { pct: number; period: PeriodKey | undefined; party: string | undefined; camps: CampNeed[]; past: boolean; children: ReactNode }) {
+function Scene({ pct, period, party, camps, past, onMountain, children }: { pct: number; period: PeriodKey | undefined; party: string | undefined; camps: CampNeed[]; past: boolean; onMountain?: () => void; children: ReactNode }) {
   const [lx, ly] = along(TRAIL, pct);
   const d = `M${TRAIL.map((p) => p.join(",")).join(" L")}`;
   const taken = campsTaken(pct);
@@ -430,7 +438,9 @@ function Scene({ pct, period, party, camps, past, children }: { pct: number; per
   }, [hot]);
   return (
     <div className="g-scene" ref={box} onClick={(e) => { if (hot?.pinned && !(e.target as Element).closest(".g-camp-hit")) setHot(null); }}>
-      <svg viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMax slice">
+      <svg viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMax slice" className={onMountain ? "g-mountain" : undefined}
+        onClick={(e) => { if (onMountain && !hot?.pinned && !(e.target as Element).closest(".g-camp-hit")) onMountain(); }}>
+        {onMountain && <title>Нажми — порядок дня</title>}
         <defs>
           <linearGradient id="g-mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0B0D13" stopOpacity="0" /><stop offset="1" stopColor="#0B0D13" stopOpacity=".85" /></linearGradient>
         </defs>

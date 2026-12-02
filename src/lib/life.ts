@@ -343,6 +343,8 @@ export interface Life {
   calendar: string | null;
   /** Raw text of `life/now.md`; «Главный» reads the waiting list from it (spec v3). */
   now: string | null;
+  /** Raw text of `life/order.md` — the order of the day; parsed by lib/order.ts. */
+  order: string | null;
   audits: Audit[];
   /** `life/goals/<период>.md` by period key (`2026-W42`, `2026-10`); parsed by lib/goals.ts. */
   goals: Map<string, string>;
@@ -1305,6 +1307,7 @@ export function buildLife(files: MdFile[], media: string[] = []): Life {
   let library: string | null = null;
   let calendar: string | null = null;
   let now: string | null = null;
+  let order: string | null = null;
   const audits: Audit[] = [];
   const goals = new Map<string, string>();
   for (const f of files) {
@@ -1323,6 +1326,7 @@ export function buildLife(files: MdFile[], media: string[] = []): Life {
     else if (f.rel === LIBRARY_REL) library = f.content;
     else if (f.rel === CALENDAR_FILE) calendar = f.content;
     else if (f.rel === NOW_REL) now = f.content;
+    else if (f.rel === "life/order.md") order = f.content;
     else if (f.rel.startsWith(AUDIT_DIR + "/")) audits.push(parseAudit(f));
     else if (f.rel.startsWith(GOALS_DIR + "/")) goals.set(f.rel.slice(GOALS_DIR.length + 1).replace(/\.md$/i, ""), f.content);
   }
@@ -1332,7 +1336,7 @@ export function buildLife(files: MdFile[], media: string[] = []): Life {
   skills.sort((a, b) => b.level - a.level || a.title.localeCompare(b.title));
   audits.sort((a, b) => b.date.localeCompare(a.date));
   debts = applyInstalments(debts, days);
-  return { events, skills, habits, quests, days, accounts, subscriptions, debts, health, talks, jobs, wishes, library, calendar, now, audits, goals };
+  return { events, skills, habits, quests, days, accounts, subscriptions, debts, health, talks, jobs, wishes, library, calendar, now, order, audits, goals };
 }
 
 /** Order inside a part of the day list: evening, morning, lunch, then the whole day. */
