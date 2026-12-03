@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { BANNER, THEME_ART } from "../../assets/play";
 import { Block, SceneFrame, SceneNumber, SceneTitle, SideCard } from "./Scene";
 import { useSearchParams } from "react-router-dom";
-import { BANK_THEME_ORDER, ROMAN, closeHeading, findItem, loadBank, moneyLeft, progress, type BankFile, type BankItem } from "../../lib/bank";
+import { BANK_THEME_ORDER, ROMAN, closeHeading, findItem, loadBank, moneyLeft, progress, setTaskDone, taskId, type BankFile, type BankItem } from "../../lib/bank";
+import { isoWeekKey } from "../../lib/goals";
 import { fmt, plainLinks } from "../../lib/dashboard";
 import type { Life } from "../../lib/life";
 import { themeColor, themeRu } from "../../lib/themes";
@@ -20,6 +21,40 @@ export function useBank(life: Life): BankFile[] {
   return useMemo(() => loadBank(life.goals, dayTaskLines(life)), [life]);
 }
 
+/**
+ * A task of the bank ticked or unticked from «Уровни» (Eldar, 2026-12-03). Ticking writes the bank line and the
+ * line of this week, if the week took it; unticking takes the tick off everywhere it stands — bank, weeks, months
+ * and day files — since a tick in any of them counts the task as done.
+ */
+export function useToggleBankTask(today: string) {
+  const { life, saveText, saveDayMerged } = useStore();
+  const [busy, setBusy] = useState<string>();
+  const [err, setErr] = useState<string>();
+  const toggle = async (it: BankItem) => {
+    if (!life || busy) return;
+    const done = !it.done;
+    setBusy(it.id); setErr(undefined);
+    try {
+      const bankKey = it.rel.replace(/^life\/goals\//, "").replace(/\.md$/, "");
+      const keys = done ? [bankKey, isoWeekKey(today)] : [...life.goals.keys()];
+      for (const k of keys) {
+        const c = life.goals.get(k);
+        if (c === undefined) continue;
+        const next = setTaskDone(c, it.id, done, today);
+        if (next !== c) await saveText(`life/goals/${k}.md`, next);
+      }
+      if (!done) {
+        for (const d of life.days.values()) {
+          if (!d.tasks.some((t) => t.done && taskId(t.text).id === it.id)) continue;
+          await saveDayMerged(d, { ...d, tasks: d.tasks.map((t) => (taskId(t.text).id === it.id ? { ...t, done: false } : t)) });
+        }
+      }
+    } catch (e) { setErr(String(e)); }
+    finally { setBusy(undefined); }
+  };
+  return { toggle, busy, err };
+}
+
 const order = (f: BankFile) => { const i = BANK_THEME_ORDER.indexOf(f.goals[0]?.id[0] ?? ""); return i < 0 ? 99 : i; };
 
 /**
@@ -30,6 +65,7 @@ const order = (f: BankFile) => { const i = BANK_THEME_ORDER.indexOf(f.goals[0]?.
  */
 export default function Levels({ life, today }: { life: Life; today: string }) {
   const files = useBank(life);
+  const tick = useToggleBankTask(today);
   const sorted = useMemo(() => [...files].sort((a, b) => order(a) - order(b)), [files]);
   const [params, setParams] = useSearchParams();
   const all = sorted.flatMap((f) => f.goals);
@@ -82,9 +118,9 @@ export default function Levels({ life, today }: { life: Life; today: string }) {
 
       <div className="l-cols">
         <Block title={<><span className="g-dot" style={{ background: themeColor(selFile.theme) }} />{themeRu(selFile.theme)}</>} right={selFile.goals.map((g) => g.id).join(" · ")}>
-          {selFile.goals.map((g) => <Branch key={g.id} it={g} sel={sel?.id} pick={pick} open={sel ? sel.id === g.id || sel.id.startsWith(g.id + ".") : false} />)}
+          {selFile.goals.map((g) => <Branch key={g.id} it={g} sel={sel?.id} pick={pick} tick={tick} open={sel ? sel.id === g.id || sel.id.startsWith(g.id + ".") : false} />)}
         </Block>
-        <div className="l-side">{sel && <ItemCard it={sel} today={today} pick={pick} />}</div>
+        <div className="l-side">{sel && <ItemCard it={sel} today={today} pick={pick} tick={tick} />}</div>
       </div>
     </div>
   );
@@ -115,7 +151,9 @@ function Bar({ pct, done }: { pct: number; done: boolean }) {
 }
 
 /** One heading and, when it is on the way to the selection, its children. */
-function Branch({ it, sel, pick, open }: { it: BankItem; sel: string | undefined; pick: (id: string) => void; open: boolean }) {
+type Tick = ReturnType<typeof useToggleBankTask>;
+
+function Branch({ it, sel, pick, tick, open }: { it: BankItem; sel: string | undefined; pick: (id: string) => void; tick: Tick; open: boolean }) {
   const p = progress(it);
   const onPath = (c: BankItem) => !!sel && (sel === c.id || sel.startsWith(c.id + "."));
   return (
@@ -129,10 +167,11 @@ function Branch({ it, sel, pick, open }: { it: BankItem; sel: string | undefined
       {open && it.children.length > 0 && (
         <div className="l-kids">
           {it.children.map((c) => c.task
-            ? <button key={c.id} className={`l-task${c.done ? " done" : ""}${sel === c.id ? " on" : ""}`} onClick={() => pick(c.id)}>
-                <span className="l-id">{c.id}</span><span className="l-t">{plainLinks(c.title)}</span>{c.money && <span className="l-m">{c.money}</span>}
-              </button>
-            : <Branch key={c.id} it={c} sel={sel} pick={pick} open={onPath(c) || it.level >= 2} />)}
+            ? <div key={c.id} role="button" tabIndex={0} className={`l-task${c.done ? " done" : ""}${sel === c.id ? " on" : ""}`} onClick={() => pick(c.id)} onKeyDown={(e) => { if (e.key === "Enter") pick(c.id); }}>
+                <button type="button" className="l-box" disabled={tick.busy === c.id} aria-pressed={c.done} aria-label={c.done ? `Снять отметку ${c.id}` : `Отметить ${c.id} сделанным`} onClick={(e) => { e.stopPropagation(); void tick.toggle(c); }}>{c.done ? "✓" : ""}</button>
+                <span className="l-id">{c.id}</span><span className="l-t">{plainLinks(c.title)}</span>{c.money ? <span className="l-m">{c.money}</span> : <span />}
+              </div>
+            : <Branch key={c.id} it={c} sel={sel} pick={pick} tick={tick} open={onPath(c) || it.level >= 2} />)}
         </div>
       )}
     </div>
@@ -140,7 +179,7 @@ function Branch({ it, sel, pick, open }: { it: BankItem; sel: string | undefined
 }
 
 /** The card of one item: what is needed, money, predecessors, the facts, its progress and, for a heading at 100 %, «Закрыть». */
-function ItemCard({ it, today, pick }: { it: BankItem; today: string; pick: (id: string) => void }) {
+function ItemCard({ it, today, pick, tick }: { it: BankItem; today: string; pick: (id: string) => void; tick: Tick }) {
   const { saveText, life } = useStore();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string>();
@@ -169,7 +208,8 @@ function ItemCard({ it, today, pick }: { it: BankItem; today: string; pick: (id:
       {it.task ? (
         <div className="l-foot">
           {it.done ? <Status tone="sage">сделано</Status> : <Status tone="smoke">открыто</Status>}
-          <span className="d-faint">Отмечается в задачах недели или дня: «сделал {it.id}».</span>
+          <button className={`l-close${it.done ? " undo" : ""}`} disabled={tick.busy === it.id} onClick={() => void tick.toggle(it)}>{tick.busy === it.id ? "Записываю…" : it.done ? "Снять отметку" : "Сделано ✓"}</button>
+          {tick.err && <span className="d-warn">{tick.err}</span>}
         </div>
       ) : (
         <>
