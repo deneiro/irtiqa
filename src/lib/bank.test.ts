@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyTicks, closeHeading, findItem, moneyLeft, moneyValue, parseBank, progress, tickedIds } from "./bank";
+import { applyTicks, closeHeading, findItem, moneyLeft, moneyValue, parseBank, progress, setTaskDone, tickedIds } from "./bank";
 import { appendTasks, carriedFrom, carryDays, carryWeeks, daysToCarry, markMoved, openWeekTasks, stripCarry } from "./carry";
 import { parseGoals } from "./goals";
 import { emptyDay, parseDay, serializeDay } from "./life";
@@ -134,4 +134,13 @@ test("the days that give tasks: open ones, from the rule's start, before today, 
   const out = carryDays([days[3]], days[4]);
   assert.deepEqual(out[1].tasks.map((t) => t.text), ["сегодня", "открыто · с 2026-11-24"]);
   assert.deepEqual(daysToCarry([out[0], out[1]], "2026-11-25"), []);
+});
+
+test("setTaskDone ticks and unticks every line of one ID, leaving others and moved lines", () => {
+  const c = "## A\n- [ ] **F01.1.1.1** Узнать\n  нужно: x\n- [ ] **F01.1.1.10** Другое\n- [>] **F01.1.1.1** Узнать · с 2026-W45\n";
+  const on = setTaskDone(c, "F01.1.1.1", true, "2026-12-03");
+  assert.equal(on, "## A\n- [x] **F01.1.1.1** Узнать ✓ 2026-12-03\n  нужно: x\n- [ ] **F01.1.1.10** Другое\n- [>] **F01.1.1.1** Узнать · с 2026-W45\n");
+  assert.equal(setTaskDone(on, "F01.1.1.1", true, "2026-12-04"), on);
+  assert.equal(setTaskDone(on, "F01.1.1.1", false, "2026-12-04"), c);
+  assert.equal(parseBank("b", "## F01 Цель\n- [x] **F01.1** Т ✓ 2026-12-03\n").goals[0].children[0].title, "Т");
 });

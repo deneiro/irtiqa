@@ -204,6 +204,20 @@ export function taskId(text: string): { id: string | undefined; rest: string } {
 export const BANK_THEME_ORDER = ["D", "O", "L", "Z", "F", "S", "B", "V"];
 
 /**
+ * Every line of `id` set done (`[x] … ✓ date`) or open (`[ ] …`, the mark taken off), in a bank, week or month
+ * file; a `[>]` line and the lines of other IDs stay as they were. Content without such a line comes back unchanged.
+ */
+export function setTaskDone(content: string, id: string, done: boolean, date: string): string {
+  const esc = id.replace(/\./g, "\\.");
+  const re = new RegExp(`^(\\s*-\\s+)\\[([ xX])\\](\\s+\\*\\*${esc}\\*\\*[^\\n]*?)\\s*$`, "gm");
+  return content.replace(re, (all, pre: string, mark: string, rest: string) => {
+    if ((mark !== " ") === done) return all;
+    const text = rest.replace(DONE_MARK, "");
+    return done ? `${pre}[x]${text} ✓ ${date}` : `${pre}[ ]${text}`;
+  });
+}
+
+/**
  * `- [ ] **ID** …` → `- [x] **ID** … ✓ date` wherever the line is: a bank file or a week file. Idempotent;
  * content without an open line of that ID comes back as it was.
  */
