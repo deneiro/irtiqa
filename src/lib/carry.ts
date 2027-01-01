@@ -136,3 +136,17 @@ export function carryWeeks(weeks: Map<string, string>, curKey: string, from: str
   out.set(curKey, appendTasks(weeks.get(curKey) ?? newWeekFile(curKey, from, to), add));
   return out;
 }
+
+/** Monday and Sunday of the ISO week of `date`. */
+export function weekSpan(date: string): [string, string] {
+  const d = new Date(`${date}T12:00:00`);
+  const wd = d.getDay() || 7;
+  const at = (n: number) => { const x = new Date(d); x.setDate(d.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+  return [at(1 - wd), at(7 - wd)];
+}
+
+/** An open pick's line leaves `## Задачи`; a done one stays — it is history. */
+export function removePick(content: string, id: string): string {
+  const esc = id.replace(/\./g, "\\.");
+  return content.replace(new RegExp(`^\\s*-\\s+\\[ \\]\\s+\\*\\*${esc}\\*\\*.*\\n?`, "m"), "");
+}

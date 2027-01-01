@@ -1,90 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyTicks, closeHeading, findItem, moneyLeft, moneyValue, parseBank, progress, setTaskDone, tickedIds } from "./bank";
-import { appendTasks, carriedFrom, carryDays, carryWeeks, daysToCarry, markMoved, openWeekTasks, stripCarry } from "./carry";
+import { setTaskDone } from "./taskIds";
+import { appendTasks, carriedFrom, carryDays, carryWeeks, daysToCarry, markMoved, openWeekTasks, removePick, stripCarry, weekSpan } from "./carry";
 import { parseGoals } from "./goals";
 import { emptyDay, parseDay, serializeDay } from "./life";
-
-const BANK = [
-  "---",
-  "title: Банк заданий — Тест",
-  "type: bank",
-  "theme: Finance & money",
-  "---",
-  "# Банк заданий — Тест",
-  "",
-  "Правило недели.",
-  "",
-  "## F01. Цель",
-  "нужно: доход",
-  "деньги: ~200 млн ₸",
-  "",
-  "### F01.1. Часть — 0 ₸ · после: —",
-  "нужно: поток",
-  "*Факт из vault.*",
-  "",
-  "#### F01.1.1. Первый шаг",
-  "- [ ] **F01.1.1.1** Узнать",
-  "  нужно: сайт",
-  "  деньги: 0 ₸",
-  "- [x] **F01.1.1.2** Позвонить",
-  "- [ ] **F01.1.1.3** Оплатить",
-  "  деньги: 100 000 ₸",
-  "",
-  "### F01.2. Резерв · после: F01.1",
-  "- [ ] **F01.2.1** Посчитать",
-  "  деньги: ~10 000 ₸",
-  "",
-].join("\n");
-
-test("parseBank reads four levels, cards and predecessors", () => {
-  const b = parseBank("life/goals/Банк/x.md", BANK);
-  assert.equal(b.theme, "Finance & money");
-  assert.equal(b.goals.length, 1);
-  const g = b.goals[0];
-  assert.deepEqual([g.id, g.level, g.title, g.need, g.money], ["F01", 1, "Цель", "доход", "~200 млн ₸"]);
-  const ii = g.children[0];
-  assert.deepEqual([ii.id, ii.level, ii.title, ii.after, ii.need, ii.notes], ["F01.1", 2, "Часть — 0 ₸", "—", "поток", ["*Факт из vault.*"]]);
-  const iii = ii.children[0];
-  assert.deepEqual([iii.id, iii.level, iii.children.length], ["F01.1.1", 3, 3]);
-  const iv = iii.children[0];
-  assert.deepEqual([iv.id, iv.level, iv.task, iv.done, iv.need, iv.money], ["F01.1.1.1", 4, true, false, "сайт", "0 ₸"]);
-  assert.equal(iii.children[1].done, true);
-  // a II that holds its tasks directly: the task is one level below it
-  const direct = g.children[1].children[0];
-  assert.deepEqual([direct.id, direct.level, direct.task], ["F01.2.1", 3, true]);
-});
-
-test("progress counts direct children and closes only at 100 %", () => {
-  const b = parseBank("x", BANK);
-  const iii = findItem([b], "F01.1.1")!;
-  assert.deepEqual([progress(iii).done, progress(iii).total, progress(iii).pct, progress(iii).canClose], [1, 3, 33, false]);
-  applyTicks([b], tickedIds(["- [x] **F01.1.1.1** Узнать — [[Банк]]\n- [x] **F01.1.1.3** Оплатить"]));
-  assert.deepEqual([progress(iii).pct, progress(iii).canClose], [100, true]);
-  // II is not 100 % until its III is closed, however many tasks are ticked
-  const ii = findItem([b], "F01.1")!;
-  assert.deepEqual([progress(ii).pct, progress(ii).canClose, progress(ii).tasksDone, progress(ii).tasksTotal], [0, false, 3, 3]);
-});
-
-test("closeHeading writes the ✓ once, and the parser reads it back", () => {
-  const once = closeHeading(BANK, "F01.1.1", "2026-11-10");
-  assert.match(once, /^#### F01\.1\.1\. Первый шаг ✓ 2026-11-10$/m);
-  assert.equal(closeHeading(once, "F01.1.1", "2026-11-11"), once);
-  const it = findItem([parseBank("x", once)], "F01.1.1")!;
-  assert.deepEqual([it.done, it.doneOn, it.title], [true, "2026-11-10", "Первый шаг"]);
-  // F01.1 is not touched by closing F01.1.1
-  assert.match(once, /^### F01\.1\. Часть — 0 ₸ · после: —$/m);
-  assert.throws(() => closeHeading(BANK, "Z09.9", "2026-11-10"));
-});
-
-test("money: values, open tasks only, estimates marked", () => {
-  assert.equal(moneyValue("100 000 ₸"), 100000);
-  assert.equal(moneyValue("~200 млн ₸"), 200_000_000);
-  assert.equal(moneyValue("1,5 млн ₸"), 1_500_000);
-  assert.equal(moneyValue("—"), undefined);
-  const g = parseBank("x", BANK).goals[0];
-  assert.deepEqual(moneyLeft(g), { sum: 110000, count: 2, estimated: true });
-});
 
 test("a day's open tasks move to the next day and stay moved", () => {
   const d1 = parseDay({ rel: "life/days/2026-11-08.md", mtime: 0, content: "---\ndate: 2026-11-08\ntype: day\nclosed: false\n---\n## Задачи\n- [ ] Позвонить — [[X]]\n- [x] Сделано\n\n## Сделано\n" });
@@ -142,5 +61,11 @@ test("setTaskDone ticks and unticks every line of one ID, leaving others and mov
   assert.equal(on, "## A\n- [x] **F01.1.1.1** Узнать ✓ 2026-12-03\n  нужно: x\n- [ ] **F01.1.1.10** Другое\n- [>] **F01.1.1.1** Узнать · с 2026-W45\n");
   assert.equal(setTaskDone(on, "F01.1.1.1", true, "2026-12-04"), on);
   assert.equal(setTaskDone(on, "F01.1.1.1", false, "2026-12-04"), c);
-  assert.equal(parseBank("b", "## F01 Цель\n- [x] **F01.1** Т ✓ 2026-12-03\n").goals[0].children[0].title, "Т");
+});
+
+test("removePick takes an open line out and leaves a done one; weekSpan is Monday to Sunday", () => {
+  assert.equal(removePick("## Задачи\n- [ ] **G27.1.1** Шаг\n- [ ] **G27.1.10** Другой\n", "G27.1.1"), "## Задачи\n- [ ] **G27.1.10** Другой\n");
+  assert.equal(removePick("- [x] **G27.1.1** Шаг\n", "G27.1.1"), "- [x] **G27.1.1** Шаг\n");
+  assert.deepEqual(weekSpan("2026-11-08"), ["2026-11-02", "2026-11-08"]);
+  assert.deepEqual(weekSpan("2027-01-01"), ["2026-12-28", "2027-01-03"]);
 });

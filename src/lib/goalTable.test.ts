@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { setTaskDone } from "./bank";
-import { parseGoalTable, setActionText, setPillarTitle, takeForWeek, targetOf } from "./goalTable";
+import { setTaskDone } from "./taskIds";
+import { bestStreak, parseGoalTable, setActionText, setPillarTitle, takeForWeek, targetOf } from "./goalTable";
 import { parseGoals } from "./goals";
 
 const FILE = [
   "---", "type: goals", "period: year", "---", "# 2027", "", "## Цели", "",
-  "- **Стабильно зарабатывать 1 000 000 ₸ в месяц** · мера: доход · → [[2031]]", "",
+  "- **Стабильно зарабатывать 1 000 000 ₸ в месяц** · мера: доход за месяц, 3 месяца подряд · → [[2031]]", "",
   "## Таблица 9×9", "", "Пояснение.", "",
   "### 1 Birge", "- [ ] **G27.1.1** Считать клиентов", "- [x] **G27.1.2** Написать лидам ✓ 2027-01-03", "",
   "### 2 Продажи", "- [ ] **G27.2.1** Пять сообщений", "",
@@ -17,6 +17,9 @@ test("the goal, its sum, the pillars and the actions; nothing outside the sectio
   const t = parseGoalTable("2027", FILE, new Set(["G27.2.1"]))!;
   assert.equal(t.goal, "Стабильно зарабатывать 1 000 000 ₸ в месяц");
   assert.equal(t.target, 1000000);
+  assert.equal(t.streak, 3);
+  const month = (sum?: number) => ({ key: "", sum, state: "past" as const });
+  assert.equal(bestStreak([month(1000000), month(1200000), month(undefined), month(1000000)], 1000000), 2);
   assert.deepEqual(t.pillars.map((p) => [p.n, p.title, p.actions.length]), [[1, "Birge", 2], [2, "Продажи", 1]]);
   assert.deepEqual(t.pillars[0].actions[1], { id: "G27.1.2", text: "Написать лидам", done: true, doneOn: "2027-01-03" });
   assert.equal(t.pillars[1].actions[0].done, true); // ticked in a week or a day
