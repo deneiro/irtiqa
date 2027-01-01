@@ -7,9 +7,7 @@ import { monthKey } from "../../lib/goals";
 import type { Life } from "../../lib/life";
 import { themeRu } from "../../lib/themes";
 import { pageUrl, themeUrl } from "../../lib/vault";
-import { ROMAN } from "../../lib/bank";
-import { useBank } from "./Levels";
-import { PickSlots } from "./Pick";
+import { PillarBars } from "./GoalTable";
 import type { Vault } from "../../lib/types";
 import { ClaudeBlock, Columns, CoverageDots, HEX, MOOD_COLOR, MoodLines, STRESS_COLOR, Status, WeightLine, short, type Tone } from "./parts";
 import { BANNER, THEME_ART } from "../../assets/play";
@@ -31,13 +29,12 @@ const SUMMIT: [number, number] = [1237, 222];
 /**
  * «Месяц» (rebuilt 2026-11-21 the way «Сегодня» is): a plateau with one trail to a far range — the lantern stands as far
  * along it as the month has gone, a mark for every week. Beside the scene Claude's reading; below the month in game
- * numbers, the calendar of heights, the month's results of level III, thirty days in charts, the eight themes as
+ * numbers, the calendar of heights, the goal of the year with its eight pillars, thirty days in charts, the eight themes as
  * pictures with their levels, and the ties that went quiet.
  */
 export default function Month({ life, vault, today }: { life: Life; vault: Vault; today: string }) {
   const yesterday = addDays(today, -1);
   const focus = focusFor(life, monthKey(today), monthKey(addDays(`${today.slice(0, 7)}-01`, -1)));
-  const bank = useBank(life);
   const game = useGame();
   const cal = useMemo(() => monthDates(today.slice(0, 7)), [today]);
   const climb = useMemo(() => (game ? heights(game.habits, life.days, cal.dates, today, game.xpOf) : []), [game, life, cal, today]);
@@ -73,9 +70,8 @@ export default function Month({ life, vault, today }: { life: Life; vault: Vault
         <Block title={`Высота месяца · ${MONTH[Number(today.slice(5, 7)) - 1].toLowerCase()}`} right="нажми на день — откроется в «Сегодня»">
           <MonthGrid days={climb} lead={cal.lead} today={today} />
         </Block>
-        <Block title="Куда двигаюсь · результаты месяца" right={<Link to="/?tab=levels">уровни I → IV →</Link>}>
-          <PickSlots life={life} today={today} bank={bank} mode="month" />
-          <p className="g-cap">До трёх результатов уровня {ROMAN[3]} за раз: закрыл один — выбираешь следующий. Из них берутся задания недели (уровень {ROMAN[4]}).</p>
+        <Block title="Куда двигаюсь · цель года" right={<Link to="/?tab=levels">таблица 9 × 9 →</Link>}>
+          <PillarBars life={life} today={today} />
         </Block>
       </div>
 

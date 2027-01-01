@@ -7,8 +7,8 @@ import { themeColor } from "../../lib/themes";
 import { ClaudeBlock, TaskLine, short } from "./parts";
 import { findItem, taskId } from "../../lib/bank";
 import { stripCarry } from "../../lib/carry";
-import { useBank } from "./Levels";
-import { PickSlots } from "./Pick";
+import { useBank } from "../../lib/useBank";
+import { WeekSlots } from "./GoalTable";
 import { BANNER } from "../../assets/play";
 import { dayUrl } from "../../components/GameBits";
 import { climbSummary, heights, type DayHeight } from "../../lib/game";
@@ -70,8 +70,8 @@ export default function Week({ life, today }: { life: Life; today: string }) {
       </Block>
 
       <div className="g-two">
-        <Block title="Задания недели · уровень IV" right={`${doneN} из ${wt.length} · до пяти, только из целей месяца`}>
-          <PickSlots life={life} today={today} bank={bank} mode="week" />
+        <Block title="Задания недели" right={`${doneN} из ${wt.length} · из таблицы цели — до трёх`}>
+          <WeekSlots life={life} today={today} />
         </Block>
         <Versus wc={wc} life={life} today={today} />
       </div>
