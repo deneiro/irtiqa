@@ -62,7 +62,7 @@ import { SHYMKENT, dayOf, fajrOn } from "../src/lib/maghrib";
 import { goalsFor, isoWeekKey } from "../src/lib/goals";
 import { CARRY_SINCE, carryDays, carryWeeks, openWeekTasks, stripCarry } from "../src/lib/carry";
 import { PERIODS, parsePeriod, periodOf, withPeriod, type PeriodKey } from "../src/lib/periods";
-import { taskId, tickTask } from "../src/lib/bank";
+import { taskId, tickTask } from "../src/lib/taskIds";
 import { PRAYER_ORDER, activities, plainLinks, signals, weekCompare, windowStats, type Cell } from "../src/lib/dashboard";
 import { ORGAN_KEYS, isSectionKey, themeSections, themeView } from "../src/lib/overview";
 import { numberTile } from "../src/lib/themeNumbers";
@@ -708,9 +708,8 @@ async function onPeriodPick(date: string, from: number, n: number, pn: number, c
 
 /** A bank task done in the day: ticked in the week file and in the bank too, so it does not move on and counts in its level. */
 function tickEverywhere(id: string, date: string) {
-  const files = [join(cfg.vault, GOALS_DIR, `${isoWeekKey(date)}.md`)];
-  const bankDir = join(cfg.vault, GOALS_DIR, "Банк");
-  if (existsSync(bankDir)) for (const f of readdirSync(bankDir)) if (f.endsWith(".md")) files.push(join(bankDir, f));
+  // this week's line and the action in the goal table of the year
+  const files = [isoWeekKey(date), date.slice(0, 4)].map((k) => join(cfg.vault, GOALS_DIR, `${k}.md`));
   for (const p of files) {
     if (!existsSync(p)) continue;
     const c = readFileSync(p, "utf8");

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { startRun } from "../../lib/claude";
 import { useRuns } from "../../lib/claudeRuns";
-import { taskId } from "../../lib/bank";
+import { taskId } from "../../lib/taskIds";
 import { carriedFrom, stripCarry } from "../../lib/carry";
 import { PERIODS, stripPeriod, type PeriodKey } from "../../lib/periods";
 import { actName, dayMonth, daysBetween, plainLinks, plainStep, questUrl, runs, type ActivityView, type Focus, type GoalView, type Signal } from "../../lib/dashboard";

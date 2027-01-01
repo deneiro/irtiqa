@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BANNER } from "../../assets/play";
-import { setTaskDone, taskId } from "../../lib/bank";
+import { setTaskDone, taskId } from "../../lib/taskIds";
 import { fmt, plainLinks } from "../../lib/dashboard";
 import { isoWeekKey } from "../../lib/goals";
-import { WEEK_ACTIONS, goalTable, incomeByMonth, isGoalId, setActionText, setPillarTitle, takeForWeek, weekLines, type GoalAction, type GoalPillar, type GoalTable as Table } from "../../lib/goalTable";
+import { WEEK_ACTIONS, bestStreak, goalTable, incomeByMonth, isGoalId, setActionText, setPillarTitle, takeForWeek, weekLines, type GoalAction, type GoalPillar, type GoalTable as Table } from "../../lib/goalTable";
 import type { Life } from "../../lib/life";
-import { removePick, weekSpan } from "../../lib/picks";
+import { removePick, weekSpan } from "../../lib/carry";
 import { useStore } from "../../store";
 import { TaskLine } from "./parts";
 import { Block, SceneFrame, SceneNumber, SceneTitle, SideCard } from "./Scene";
@@ -89,7 +89,7 @@ export default function GoalTable({ life, today }: { life: Life; today: string }
   const done = all.filter((a) => a.done).length;
   const now = income.find((m) => m.state === "now");
   const share = table.target && now?.sum ? Math.round((now.sum / table.target) * 100) : undefined;
-  const hit = table.target ? income.filter((m) => (m.sum ?? 0) >= table.target!).length : 0;
+  const hit = table.target ? bestStreak(income, table.target) : 0;
   const top = Math.max(table.target ?? 1, ...income.map((m) => m.sum ?? 0));
 
   return (
@@ -101,14 +101,14 @@ export default function GoalTable({ life, today }: { life: Life; today: string }
         </SceneFrame>
         <SideCard kicker={`доход · ${MONTHS[Number(today.slice(5, 7)) - 1]}`}>
           <div className="gt-money"><b>{now?.sum === undefined ? "—" : fmt(now.sum)}</b><span>{table.target ? `из ${fmt(table.target)} ₸` : "₸"}{share !== undefined && ` · ${share} %`}</span></div>
-          <div className="gt-year" role="img" aria-label={`Доход по месяцам: цель взята ${hit} раз`}>
+          <div className="gt-year" role="img" aria-label={`Доход по месяцам: подряд от цели — ${hit} из ${table.streak}`}>
             {income.map((m, i) => (
               <div key={m.key} className={`${m.state}${table.target && (m.sum ?? 0) >= table.target ? " hit" : ""}`} title={`${MONTHS[i]}: ${m.sum === undefined ? (m.state === "future" ? "впереди" : "не записано") : `${fmt(m.sum)} ₸`}`}>
                 <i><u style={{ height: `${((m.sum ?? 0) / top) * 100}%` }} /></i><span>{MONTH1[i]}</span>
               </div>
             ))}
           </div>
-          <p className="g-rule">Месяцев от цели и выше: {hit}. {now?.sum === undefined ? "Доход этого месяца ещё не записан — он берётся из «Денег» в днях." : "Считается из «Денег» в днях."}</p>
+          <p className="g-rule">Месяцев подряд от цели: <b>{hit} из {table.streak}</b>. {now?.sum === undefined ? "Доход этого месяца ещё не записан — он берётся из «Денег» в днях." : "Считается из «Денег» в днях."}</p>
         </SideCard>
       </div>
 

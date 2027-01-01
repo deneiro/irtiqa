@@ -35,6 +35,7 @@
 .gt-year .future i { background: rgba(237, 231, 218, .03); }
 .gt-year span { font: 400 10px var(--d-mono); color: var(--d-smoke); }
 .g-side .gt-year + .g-rule { margin: 0; font: 400 13px/1.45 var(--d-sans); }
+.g-side .gt-year + .g-rule b { font-weight: 600; color: var(--d-sun); }
 .gt-year .now span { color: var(--d-sun); }
 
 /* one square, large */

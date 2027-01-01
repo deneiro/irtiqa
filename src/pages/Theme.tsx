@@ -25,16 +25,12 @@ import type { Vault } from "../lib/types";
 import { Inline, NumberGroups, PagesRow, Radar, StaleLine, glowOf, partUrl, type PageButton } from "./theme/parts";
 import { HEADING, ORGANS } from "./theme/organs";
 import Board from "./theme/Board";
-import { dayTaskLines } from "../lib/useBank";
-import { themeColumns } from "../lib/picks";
-import { loadBank } from "../lib/bank";
 import { THEME_ART } from "../assets/play";
 import { WeekBars } from "../components/GameBits";
 import { HabitTile, useDayEdit } from "./main/Play";
-import { Block, SceneFrame, SceneNumber, SceneTitle, SideCard } from "./main/Scene";
+import { SceneFrame, SceneNumber, SceneTitle, SideCard } from "./main/Scene";
 import { habitRows } from "../lib/dashboard";
 import { habitDue, markOf, streak, withMark, type DayMark } from "../lib/life";
-import type { ColumnPart } from "../lib/overview";
 import { useGame } from "../lib/useGame";
 import "./theme/Theme.css";
 
@@ -110,9 +106,6 @@ export default function ThemePage() {
   const pages = useMemo(() => themePages(vault, life, theme, today), [vault, life, theme, today]);
   const tiles = useMemo(() => (life ? view.numbers.map((g) => g.lines.map((l) => numberTile(l, { life, vault, theme, today }))) : []), [life, vault, theme, today, view]);
   const cards = useMemo(() => (life ? boardCards(life, theme, today) : []), [life, theme, today]);
-  // The three columns come from the task bank only (2026-11-08): IV done · IV of this week · III of this month.
-  const bank = useMemo(() => (life ? loadBank(life.goals, dayTaskLines(life)) : []), [life]);
-  const cols = useMemo(() => (life ? themeColumns(life, bank, theme, today) : { past: [], stand: [], next: [] }), [life, bank, theme, today]);
   // Lines of the overview (not its «Changes») that still talk about activities already closed.
   const stale = useMemo(() => {
     if (!life) return [];
@@ -145,7 +138,6 @@ export default function ThemePage() {
           </SceneFrame>
           <TodayInTheme theme={theme} life={life} today={today} radar={view.radar} />
         </div>
-        <Journey past={cols.past} stand={cols.stand} next={cols.next} />
         <StaleLine stale={stale} />
         <NumberGroups groups={view.numbers} tiles={tiles} today={today} />
         <Board cards={cards} />
@@ -192,28 +184,3 @@ function TodayInTheme({ theme, life, today, radar }: { theme: string; life: Life
   );
 }
 
-/** «Где был · Где стою · Куда иду» as three stations on one path; all three come from the task bank. */
-function Journey({ past, stand, next }: { past: ColumnPart[]; stand: ColumnPart[]; next: ColumnPart[] }) {
-  const empty = !past.length && !stand.length && !next.length;
-  const stations: [string, string, string, ColumnPart[]][] = [["past", "Где был", "задания сделаны", past], ["now", "Где стою", "задания этой недели", stand], ["next", "Куда иду", "результаты этого месяца", next]];
-  return (
-    <Block title="Путь темы" right={<Link to="/?tab=levels">цель года →</Link>}>
-      {empty ? <p className="g-faint">Здесь ничего не стоит: с 2027 года задания идут из одной цели, её таблица — на вкладке <Link to="/?tab=levels">«Цель»</Link>.</p> : (
-        <div className="g-path">
-          {stations.map(([kind, title, sub, parts]) => (
-            <div key={kind} className={`st ${kind}`}>
-              <i />
-              <h3>{title}<small>{sub}</small></h3>
-              {parts.length ? parts.map((p, i) => (
-                <div key={i}>
-                  {p.suffix && <span className="sfx">{p.suffix}</span>}
-                  <ul>{p.items.length ? p.items.map((it, j) => <li key={j}><Inline md={it.md} />{it.note && <em>{it.note}</em>}</li>) : <li className="none">—</li>}</ul>
-                </div>
-              )) : <ul><li className="none">—</li></ul>}
-            </div>
-          ))}
-        </div>
-      )}
-    </Block>
-  );
-}

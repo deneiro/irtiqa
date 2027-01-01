@@ -5,9 +5,6 @@ import { focusWeekKey, isoWeekKey, parseGoals } from "../../lib/goals";
 import { emptyDay, markOf, withMark, type DayMark, type Habit, type Life } from "../../lib/life";
 import { themeColor } from "../../lib/themes";
 import { ClaudeBlock, TaskLine, short } from "./parts";
-import { findItem, taskId } from "../../lib/bank";
-import { stripCarry } from "../../lib/carry";
-import { useBank } from "../../lib/useBank";
 import { WeekSlots } from "./GoalTable";
 import { BANNER } from "../../assets/play";
 import { dayUrl } from "../../components/GameBits";
@@ -24,7 +21,7 @@ const RING = 2 * Math.PI * 25;
 /**
  * «Неделя» (rebuilt 2026-11-21 the way «Сегодня» is): seven painted summits, one for each day, with a beacon lit to the
  * height the day took — a beacon opens its day. Beside the scene Claude's focus; below the week in game numbers, the
- * week's tasks of level IV, the habits of the week as a grid that is marked by a tap, this week against the last, what
+ * week's tasks, the habits of the week as a grid that is marked by a tap, this week against the last, what
  * moved and what happened.
  */
 export default function Week({ life, today }: { life: Life; today: string }) {
@@ -35,10 +32,8 @@ export default function Week({ life, today }: { life: Life; today: string }) {
   const key = isoWeekKey(wc.from);
   const file = life.goals.get(key);
   const goals = file ? parseGoals(key, file) : undefined;
-  const bank = useBank(life);
   const acts = useMemo(() => [...activities(life, today)].sort((a, b) => b.week - a.week), [life, today]);
-  // The week's level-IV tasks: done when ticked in the week, or when the bank counts it done (ticked in a day or the bank).
-  const wt = (goals?.tasks ?? []).map((t) => { const id = taskId(stripCarry(t.text)).id; const item = id ? findItem(bank, id) : undefined; return { text: t.text, item, done: t.done || !!item?.done }; });
+  const wt = goals?.tasks ?? [];
   const doneN = wt.filter((t) => t.done).length;
   const pct = wt.length ? Math.round((doneN / wt.length) * 100) : 0;
   const story = useMemo(() => weekStory(life, wc.from, wc.cur.to), [life, wc]);
