@@ -151,8 +151,8 @@ export function GoalRow({ g }: { g: GoalView }) {
 }
 
 /**
- * One task line of a day or a week: the bank ID as a chip (it opens the card on
- * «Уровни»), where a carried task began, and for a bank task its card in one
+ * One task line of a day or a week: its ID as a chip (an action of the goal opens on
+ * «Цель»), where a carried task began, and for a bank task its card in one
  * line — what is needed, how much money.
  */
 export function TaskLine({ text, today, item }: { text: string; today: string; item?: { need?: string; money?: string } }) {
@@ -162,7 +162,7 @@ export function TaskLine({ text, today, item }: { text: string; today: string; i
   return (
     <span className="d-task">
       {id && <Link className="d-tid" to={`/?tab=levels&id=${encodeURIComponent(id)}`}>{id}</Link>}
-      {plainLinks(rest)}
+      {plainLinks(/^G\d/.test(id ?? "") ? rest.replace(/\s+—\s+\[\[\d{4}\]\]/, "") : rest)}
       {since && <span className="d-carry">↪ {since}</span>}
       {item && (item.need || item.money) && <span className="d-tcard">{[item.need && `нужно: ${plainLinks(item.need)}`, item.money && `деньги: ${item.money}`].filter(Boolean).join(" · ")}</span>}
     </span>

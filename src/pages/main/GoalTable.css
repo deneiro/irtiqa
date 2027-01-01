@@ -1,0 +1,82 @@
+/* «Цель»: the 9×9 table. The middle square is the sun of the page, every outer square carries the colour of its pillar. */
+.gt-block { container-type: inline-size; }
+.gt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gt-sq { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 4px; min-width: 0; padding: 6px; border-radius: 16px; background: color-mix(in srgb, var(--c, #6F6D6A) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, #6F6D6A) 22%, transparent); }
+.gt-sq.core { background: radial-gradient(circle at 50% 50%, rgba(231, 194, 122, .26), rgba(231, 194, 122, .05) 72%); box-shadow: inset 0 0 0 1px rgba(231, 194, 122, .5), 0 0 60px -14px rgba(231, 194, 122, .4); }
+.g-play .gt-cell, .g-play .gt-mid, .g-play .gt-pil, .gt-goal { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 86px; padding: 7px 6px; border-radius: 10px; text-align: center; overflow-wrap: break-word; hyphens: auto; }
+.g-play .gt-cell { background: rgba(11, 13, 19, .55); font: 400 11.5px/1.28 var(--d-sans); color: var(--d-moon-2); transition: background .15s, color .15s; }
+.g-play button.gt-cell:hover { background: color-mix(in srgb, var(--c) 20%, #0B0D13); color: var(--d-moon); }
+.g-play .gt-cell.week { box-shadow: inset 0 0 0 1.5px var(--c); color: var(--d-moon); }
+.g-play .gt-cell.done { background: color-mix(in srgb, var(--c) 72%, #0B0D13); color: #0B0D13; font-weight: 500; }
+.g-play button.gt-cell.done:hover { background: var(--c); color: #0B0D13; }
+.gt-cell.empty { opacity: .35; }
+.g-play .gt-mid { background: color-mix(in srgb, var(--c) 24%, #0B0D13); color: var(--d-moon); }
+.g-play .gt-mid:hover { background: color-mix(in srgb, var(--c) 36%, #0B0D13); }
+.gt-mid b { font: 500 14px/1.2 var(--d-serif); }
+.gt-mid span { font: 500 10.5px var(--d-mono); color: var(--c); }
+.g-play .gt-pil { background: rgba(11, 13, 19, .6); color: var(--d-moon); }
+.g-play .gt-pil:hover { background: color-mix(in srgb, var(--c) 22%, #0B0D13); }
+.gt-pil b { font: 500 12px/1.25 var(--d-sans); color: var(--c); }
+.gt-pil i, .gt-bars i { display: block; width: 70%; height: 3px; border-radius: 2px; background: var(--d-hair-2); overflow: hidden; }
+.gt-pil u, .gt-bars u { display: block; height: 100%; background: var(--c); }
+.gt-goal { background: var(--d-sun); color: #1A1407; font: 600 12.5px/1.25 var(--d-serif); }
+
+.gt-h1 { display: block; max-width: 15em; font-size: .82em; line-height: 1.12; text-wrap: balance; }
+
+/* the income beside the scene */
+.gt-money { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 12px; }
+.gt-money b { font: 500 38px/1 var(--d-serif); color: var(--d-moon); }
+.gt-money span { font: 400 12px var(--d-mono); color: var(--d-ash); }
+.gt-year { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; margin: auto 0 14px; padding-top: 20px; }
+.gt-year > div { display: grid; gap: 6px; justify-items: center; }
+.gt-year i { display: flex; align-items: flex-end; width: 100%; height: 92px; border-radius: 5px; background: rgba(237, 231, 218, .06); overflow: hidden; }
+.gt-year u { width: 100%; background: var(--d-honey); }
+.gt-year .hit u { background: var(--d-sage); }
+.gt-year .future i { background: rgba(237, 231, 218, .03); }
+.gt-year span { font: 400 10px var(--d-mono); color: var(--d-smoke); }
+.g-side .gt-year + .g-rule { margin: 0; font: 400 13px/1.45 var(--d-sans); }
+.gt-year .now span { color: var(--d-sun); }
+
+/* one square, large */
+dialog.gt-sheet { width: min(820px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--d-hair-2); border-radius: 22px; background: var(--d-dusk, #141720); color: var(--d-moon); }
+dialog.gt-sheet::backdrop { background: rgba(6, 7, 11, .78); backdrop-filter: blur(4px); }
+.g-play.gt-in { gap: 18px; padding: 22px; }
+.gt-in header { display: flex; align-items: center; gap: 16px; }
+.gt-in header > div { flex: 1; min-width: 0; }
+.gt-in .g-kick { color: var(--c); }
+.gt-in h2 { margin: 4px 0 0; font: 500 26px/1.15 var(--d-serif); color: var(--d-moon); }
+.gt-in header em { font: 500 14px var(--d-mono); font-style: normal; color: var(--c); }
+.g-play .gt-x { width: 36px; height: 36px; border-radius: 50%; font-size: 22px; line-height: 1; text-align: center; color: var(--d-ash); }
+.g-play .gt-x:hover { background: var(--d-raised); color: var(--d-moon); }
+.gt-big { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+.g-play .gt-big .gt-cell, .g-play .gt-big .gt-mid { min-height: 112px; padding: 12px; border-radius: 14px; }
+.g-play .gt-big .gt-cell { font-size: 14px; line-height: 1.35; }
+.g-play .gt-big .gt-cell.done { font-size: 14px; }
+.gt-big .gt-mid b { font-size: 19px; }
+.gt-big small { font: 500 10px var(--d-mono); opacity: .8; }
+.g-play .gt-big .on { outline: 2px solid var(--d-moon); outline-offset: 2px; }
+.gt-in footer, .gt-in form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 42px; }
+.gt-in form { flex: 1; }
+.gt-in form input { flex: 1; min-width: 200px; height: 42px; padding: 0 14px; border: 1px solid var(--d-hair-2); border-radius: 12px; background: var(--d-night); font: 400 14px var(--d-sans); color: var(--d-moon); }
+.gt-in footer p { margin: 0; font-size: 12.5px; color: var(--d-ash); }
+.g-play .gt-btn { min-height: 42px; padding: 0 18px; border: 1px solid var(--d-hair-2); border-radius: 99px; font: 500 13.5px var(--d-sans); color: var(--d-moon); text-align: center; }
+.g-play .gt-btn:hover:not(:disabled) { border-color: var(--c); }
+.g-play .gt-btn.main { border-color: var(--c); background: var(--c); color: #0B0D13; }
+.g-play .gt-btn:disabled { opacity: .4; }
+
+/* the goal on «Месяц» */
+.gt-bars { display: grid; gap: 2px; }
+.gt-bars > p { margin: 0 0 8px; font: 500 18px/1.3 var(--d-serif); color: var(--d-moon); }
+.gt-bars a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 44px; align-items: center; gap: 12px; padding: 7px 8px; border-radius: 9px; color: var(--d-moon-2); text-decoration: none; font-size: 13px; }
+.gt-bars a:hover { background: var(--d-raised); text-decoration: none; }
+.gt-bars b { font-weight: 500; color: var(--c); }
+.gt-bars i { width: 100%; height: 5px; }
+.gt-bars em { font: 500 11px var(--d-mono); font-style: normal; text-align: right; color: var(--d-ash); }
+a.l-slot.l-free { text-decoration: none; min-height: 34px; }
+
+/* a narrow window: the middle square first, then the pillars one under another */
+@container (max-width: 860px) {
+  .gt { grid-template-columns: 1fr; }
+  .gt-sq.core { order: -1; }
+}
+@media (max-width: 560px) { .g-play .gt-big .gt-cell, .g-play .gt-big .gt-mid { min-height: 92px; padding: 8px; font-size: 12.5px; } .g-play.gt-in { padding: 16px; } }

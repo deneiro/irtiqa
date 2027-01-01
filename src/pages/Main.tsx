@@ -6,7 +6,7 @@ import Today from "./main/Today";
 import Play from "./main/Play";
 import Week from "./main/Week";
 import Month from "./main/Month";
-import Levels from "./main/Levels";
+import GoalTable from "./main/GoalTable";
 import "./Main.css";
 
 type MainTab = Tab | "play";
@@ -15,14 +15,14 @@ const TABS: { id: MainTab; label: string; hint: string }[] = [
   { id: "day", label: "Обзор", hint: "состояние и вчера" },
   { id: "week", label: "Неделя", hint: "в воскресенье" },
   { id: "month", label: "Месяц", hint: "1-го и когда сбился" },
-  { id: "levels", label: "Уровни", hint: "банк заданий" },
+  { id: "levels", label: "Цель", hint: "таблица 9 × 9" },
 ];
 
 /**
  * «Главный» (spec v3, 2026-11-05; the look is mockup v2 «Альманах на рассвете»).
  * It opens on «Сегодня» — the day as a game, where he marks everything himself
  * (2026-11-21, his words: easy to track everything daily, with gamification).
- * «Обзор», «Неделя», «Месяц» and «Уровни» are the read-only dashboard; the bot
+ * «Обзор», «Неделя» and «Месяц» are the read-only dashboard, «Цель» the 9×9 table of the year; the bot
  * and Claude still write the same day file.
  */
 export default function MainPage() {
@@ -46,7 +46,7 @@ export default function MainPage() {
         </nav>
       </div>
       <div key={tab} className="dash-page">
-        {!life || !vault ? <p className="d-faint">Загружаю vault…</p> : tab === "play" ? <Play life={life} vault={vault} today={today} open={params.get("date") ?? undefined} /> : tab === "day" ? <Today life={life} vault={vault} today={today} /> : tab === "week" ? <Week life={life} today={today} /> : tab === "levels" ? <Levels life={life} today={today} /> : <Month life={life} vault={vault} today={today} />}
+        {!life || !vault ? <p className="d-faint">Загружаю vault…</p> : tab === "play" ? <Play life={life} vault={vault} today={today} open={params.get("date") ?? undefined} /> : tab === "day" ? <Today life={life} vault={vault} today={today} /> : tab === "week" ? <Week life={life} today={today} /> : tab === "levels" ? <GoalTable life={life} today={today} /> : <Month life={life} vault={vault} today={today} />}
       </div>
     </div>
   );

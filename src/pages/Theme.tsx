@@ -25,7 +25,7 @@ import type { Vault } from "../lib/types";
 import { Inline, NumberGroups, PagesRow, Radar, StaleLine, glowOf, partUrl, type PageButton } from "./theme/parts";
 import { HEADING, ORGANS } from "./theme/organs";
 import Board from "./theme/Board";
-import { dayTaskLines } from "./main/Levels";
+import { dayTaskLines } from "../lib/useBank";
 import { themeColumns } from "../lib/picks";
 import { loadBank } from "../lib/bank";
 import { THEME_ART } from "../assets/play";
@@ -197,8 +197,8 @@ function Journey({ past, stand, next }: { past: ColumnPart[]; stand: ColumnPart[
   const empty = !past.length && !stand.length && !next.length;
   const stations: [string, string, string, ColumnPart[]][] = [["past", "Где был", "задания сделаны", past], ["now", "Где стою", "задания этой недели", stand], ["next", "Куда иду", "результаты этого месяца", next]];
   return (
-    <Block title="Путь темы" right={<>из банка заданий · <Link to="/?tab=levels">уровни →</Link></>}>
-      {empty ? <p className="g-faint">Из банка для этой темы ничего не выбрано. Результаты месяца выбираются на <Link to="/?tab=month">«Месяц»</Link>, задания недели — на <Link to="/?tab=week">«Неделя»</Link>.</p> : (
+    <Block title="Путь темы" right={<Link to="/?tab=levels">цель года →</Link>}>
+      {empty ? <p className="g-faint">Здесь ничего не стоит: с 2027 года задания идут из одной цели, её таблица — на вкладке <Link to="/?tab=levels">«Цель»</Link>.</p> : (
         <div className="g-path">
           {stations.map(([kind, title, sub, parts]) => (
             <div key={kind} className={`st ${kind}`}>
