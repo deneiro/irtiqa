@@ -1,3 +1,4 @@
+import { openHabit } from "../../lib/habitWindow";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ayahOfDay } from "../../lib/ayah";
@@ -95,7 +96,7 @@ export default function Today({ life, vault, today }: { life: Life; vault: Vault
 
       {runs.length > 0 && (
         <Block title="Без срыва, дней подряд" right="по вчера">
-          <div className="g-runs">{runs.map((x) => <div key={x.habit} className={x.days >= 30 ? "long" : x.days >= 7 ? "mid" : ""}><FlameIcon /><b>{x.days}</b><span>{x.habit}</span></div>)}</div>
+          <div className="g-runs">{runs.map((x) => <button key={x.habit} title="История" className={x.days >= 30 ? "long" : x.days >= 7 ? "mid" : ""} onClick={() => openHabit(x.habit)}><FlameIcon /><b>{x.days}</b><span>{x.habit}</span></button>)}</div>
         </Block>
       )}
 

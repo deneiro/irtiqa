@@ -1,3 +1,5 @@
+import { habitHistory } from "../lib/habitHistory";
+import { openHabit } from "../lib/habitWindow";
 import { useMemo } from "react";
 import { BANNER } from "../assets/play";
 import { FlameIcon } from "../components/GameBits";
@@ -9,7 +11,7 @@ import { ChartTip } from "../components/Bits";
 import { THEMES, themeColor } from "../lib/themes";
 import { useT } from "../lib/i18n";
 import { addDays, monthOfToday } from "../lib/dates";
-import { bestStreak, habitDue, streak, workMinutesOf, xpForDay, type Day, type XpContext } from "../lib/life";
+import { habitDue, streak, workMinutesOf, xpForDay, type Day, type XpContext } from "../lib/life";
 import { useDayToday } from "../lib/useDayToday";
 import { meetsOf } from "../lib/levels";
 
@@ -62,7 +64,7 @@ export default function TrendsPage() {
     const xp = new Map<string, number>();
     for (const [date, d] of days) if (date.startsWith(ym)) for (const [th, n] of xpForDay(d, ctx)) xp.set(th, (xp.get(th) ?? 0) + n);
     const xpRows = THEMES.map((t) => ({ theme: t.name, xp: xp.get(t.name) ?? 0 })).sort((a, b) => b.xp - a.xp);
-    const streaks = habits.map((h) => ({ h, cur: streak(h, days, today), best: bestStreak(h, days) })).sort((a, b) => b.cur - a.cur);
+    const streaks = habits.map((h) => ({ h, cur: streak(h, days, today), best: habitHistory(h, days, today)?.best?.days ?? 0 })).sort((a, b) => b.cur - a.cur);
     const monthSpent = daily.length ? [...days].filter(([date]) => date.startsWith(ym)).reduce((s, [, d]) => s + d.txs.filter((t) => t.amount < 0).reduce((x, t) => x - t.amount, 0), 0) : 0;
     const done30 = daily.reduce((s, d) => s + d["сделано"], 0);
     const due30 = daily.reduce((s, d) => s + d["сделано"] + d["сорвано"] + d["не отмечено"], 0);
@@ -87,7 +89,7 @@ export default function TrendsPage() {
         </SceneFrame>
         <SideCard kicker="серии сейчас">
           {data.streaks.filter((x) => x.cur > 0).length ? (
-            <div className="g-rules">{data.streaks.filter((x) => x.cur > 0).slice(0, 7).map(({ h, cur, best }) => <div key={h.rel}><span style={{ color: themeColor(h.theme) }}>{h.title}<small>лучшая {best}</small></span><b><FlameIcon /> {cur}</b></div>)}</div>
+            <div className="g-rules">{data.streaks.filter((x) => x.cur > 0).slice(0, 7).map(({ h, cur, best }) => <div key={h.rel}><span style={{ color: themeColor(h.theme) }}><button className="hb-open" title="История" onClick={() => openHabit(h.title)}>{h.title}</button><small>лучшая {best}</small></span><b><FlameIcon /> {cur}</b></div>)}</div>
           ) : <p className="g-rule">Серий пока нет — первая начнётся с отмеченного дня.</p>}
           <Link className="g-link g-side-link" to="/habits">все привычки →</Link>
         </SideCard>

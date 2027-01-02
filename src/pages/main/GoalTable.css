@@ -9,6 +9,14 @@
 .g-play .gt-cell.week { box-shadow: inset 0 0 0 1.5px var(--c); color: var(--d-moon); }
 .g-play .gt-cell.done { background: color-mix(in srgb, var(--c) 72%, #0B0D13); color: #0B0D13; font-weight: 500; }
 .g-play button.gt-cell.done:hover { background: var(--c); color: #0B0D13; }
+.g-play .gt-cell > span { margin-block: auto; }
+.gt-mark { display: inline-flex; align-items: center; gap: 3px; height: 14px; font: 500 11px/1 var(--d-mono); font-style: normal; color: var(--d-smoke); }
+.gt-mark.box { justify-content: center; width: 13px; height: 13px; border: 1.3px solid currentColor; border-radius: 4px; opacity: .7; }
+.gt-mark.box.on { border-color: transparent; color: #0B0D13; opacity: 1; }
+.gt-mark .gb-flame { width: 10px; height: 13px; }
+.gt-mark.fire.on { color: var(--d-honey); }
+.gt-mark.fire.idle { opacity: .55; }
+.g-play .gt-cell.runs { background: color-mix(in srgb, var(--c) 15%, #0B0D13); color: var(--d-moon); }
 .gt-cell.empty { opacity: .35; }
 .g-play .gt-mid { background: color-mix(in srgb, var(--c) 24%, #0B0D13); color: var(--d-moon); }
 .g-play .gt-mid:hover { background: color-mix(in srgb, var(--c) 36%, #0B0D13); }
@@ -59,6 +67,13 @@ dialog.gt-sheet::backdrop { background: rgba(6, 7, 11, .78); backdrop-filter: bl
 .gt-in footer, .gt-in form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 42px; }
 .gt-in form { flex: 1; }
 .gt-in form input { flex: 1; min-width: 200px; height: 42px; padding: 0 14px; border: 1px solid var(--d-hair-2); border-radius: 12px; background: var(--d-night); font: 400 14px var(--d-sans); color: var(--d-moon); }
+.gt-big .gt-mark { height: 18px; font-size: 15px; } .gt-big .gt-mark.box { width: 16px; height: 16px; font-size: 11px; } .gt-big .gt-mark .gb-flame { width: 14px; height: 18px; }
+.gt-in select { height: 42px; max-width: 260px; padding: 0 12px; border: 1px solid var(--d-hair-2); border-radius: 12px; background: var(--d-night); font: 400 13.5px var(--d-sans); color: var(--d-moon); }
+.gt-in .gt-form input { flex-basis: 100%; }
+.gt-kind { display: flex; padding: 3px; border: 1px solid var(--d-hair-2); border-radius: 99px; }
+.g-play .gt-kind button { min-height: 34px; padding: 0 15px; border-radius: 99px; font: 500 13px var(--d-sans); color: var(--d-ash); }
+.g-play .gt-kind button.on { background: var(--d-raised); color: var(--d-moon); }
+.gt-begin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .gt-in footer p { margin: 0; font-size: 12.5px; color: var(--d-ash); }
 .g-play .gt-btn { min-height: 42px; padding: 0 18px; border: 1px solid var(--d-hair-2); border-radius: 99px; font: 500 13.5px var(--d-sans); color: var(--d-moon); text-align: center; }
 .g-play .gt-btn:hover:not(:disabled) { border-color: var(--c); }

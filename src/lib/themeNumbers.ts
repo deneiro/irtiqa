@@ -30,6 +30,8 @@ export interface Tile {
   note: string;
   /** 30 beads, oldest first, for the series tiles (a habit, `намаз`). */
   beads?: Cell[];
+  /** The habits behind the number: the tile opens their history. */
+  habits?: string[];
   /** A goal's mark: «горит» or «отстаёт». */
   chip?: GoalChip;
   /** The source was not understood: the note says «не понял: …». */
@@ -145,11 +147,12 @@ function unionTile(line: NumberLine, parts: string[], ctx: TileCtx): Tile {
     const note = hs.every((h) => h.kind === "bad") ? "плохие привычки не складываются: по одной на плитку" : "хорошую и плохую привычку в одну плитку не сложить";
     return { label: line.label, value: "—", note };
   }
+  const habits = hs.map((h) => h.title);
   const { from, to } = tileWindow(ctx.today);
   const dates = dateRange(from, to);
   const beads = dates.map((d) => unionCell(ctx.life, hs, d, ctx.today));
   const active = hs.filter((h) => h.status === "active");
-  if (!active.length) return { label: line.label, value: "—", note: "привычки не активны", beads };
+  if (!active.length) return { label: line.label, value: "—", note: "привычки не активны", beads, habits };
   let done = 0, due = 0;
   for (const c of beads) {
     if (c === "skip" || c === "future") continue;
@@ -159,8 +162,8 @@ function unionTile(line: NumberLine, parts: string[], ctx: TileCtx): Tile {
   const created = active.map((h) => h.created);
   const first = created.includes(undefined) ? undefined : (created as string[]).sort()[0];
   const since = first && first > from ? `с ${dateWords(first, ctx.today)}` : "за 30 дней";
-  if (!due) return { label: line.label, value: "—", note: `${since} · положенных дней ещё не было`, beads };
-  return { label: line.label, value: String(done), unit: `из ${due}`, note: since, beads };
+  if (!due) return { label: line.label, value: "—", note: `${since} · положенных дней ещё не было`, beads, habits };
+  return { label: line.label, value: String(done), unit: `из ${due}`, note: since, beads, habits };
 }
 
 /** The day of the prayers as one bead: a missed prayer makes it a miss; one read on time or late makes it held. */
@@ -425,7 +428,7 @@ export function numberTile(line: NumberLine, ctx: TileCtx): Tile {
   const link = wikiTarget(src);
   if (link !== undefined) {
     const h = findHabit(ctx.life, link);
-    if (h) return habitTile(line, h, ctx);
+    if (h) return { ...habitTile(line, h, ctx), habits: [h.title] };
     const page = ctx.vault.resolve(link);
     return page?.zone === "person" ? personTile(line, page, ctx) : unknown(line);
   }
