@@ -5,6 +5,7 @@ import { WEEKDAYS_RU, addDays, plural, weekdayIndex } from "../lib/dates";
 import { askOf } from "../lib/game";
 import { runUnit } from "../lib/goalTable";
 import { askedOn, habitHistory, keptShare, type DayState, type HabitHistory, type Run } from "../lib/habitHistory";
+import { withStatus } from "../lib/habitSweep";
 import { closeHabit, pickHabit, useOpenHabit, type OpenHabit } from "../lib/habitWindow";
 import { emptyDay, habitTimeLabel, markOf, serializeHabit, withMark, type DayMark, type Habit, type HabitKind, type Life } from "../lib/life";
 import { themeColor } from "../lib/themes";
@@ -85,7 +86,7 @@ function Inside({ h, life, open }: { h: Habit; life: Life; open: OpenHabit }) {
     const base = life.days.get(date) ?? emptyDay(date);
     await saveDayMerged(base, withMark(base, h.title, m));
   });
-  const begin = () => run(() => saveText(h.rel, serializeHabit({ ...h, status: "active", created: h.status === "proposed" ? today : h.created })));
+  const begin = () => run(() => saveText(h.rel, serializeHabit(withStatus(h, "active", today))));
 
   return (
     <div className="g-play hw-in" style={{ ["--c" as string]: themeColor(h.theme) }}>
@@ -106,7 +107,7 @@ function Inside({ h, life, open }: { h: Habit; life: Life; open: OpenHabit }) {
 
       {!live && (
         <div className="hw-off">
-          <p>{h.status === "proposed" ? "Предложена, ещё не начата." : h.status === "paused" ? "На паузе: бот о ней не спрашивает." : "В архиве: бот о ней не спрашивает."}</p>
+          <p>{h.status === "proposed" ? "Предложена, ещё не начата." : h.status === "paused" ? "На паузе: бот о ней не спрашивает." : `В архиве${h.archivedOn ? ` с ${when(h.archivedOn, today)}` : ""}: бот о ней не спрашивает.`}</p>
           <button className="hw-btn main" disabled={busy} onClick={() => void begin()}>{h.status === "proposed" ? "Начать" : "Вернуть"}</button>
         </div>
       )}

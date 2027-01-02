@@ -67,6 +67,7 @@ export default function ThemePartPage() {
 
   if (!meta) return <div className="empty">{t("unknown_theme", { t: theme })}</div>;
   if (part === "finance") return <Navigate to="/finance" replace />;
+  if (part === "habits") return <Navigate to="/habits" replace />;
 
   const one = (title: string, children: ReactNode) => <div className="g-play"><Block title={title}>{children}</Block></div>;
 

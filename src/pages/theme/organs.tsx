@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { plural } from "../../lib/dates";
-import { LATE_MEAL_HOUR, type Life } from "../../lib/life";
+import { habitRows } from "../../lib/dashboard";
+import { SWEEP_DAYS, SWEEP_WARN, idleDays } from "../../lib/habitSweep";
+import { openHabit } from "../../lib/habitWindow";
+import { FlameIcon } from "../../components/GameBits";
+import { LATE_MEAL_HOUR, streak, type Life } from "../../lib/life";
 import { findSection, phraseOf, sectionGroups, sectionTable, type SectionKey, type ThemeView } from "../../lib/overview";
 import { SKILL_STATUS } from "../../lib/skills";
 import { nutritionGlance, sportGames } from "../../lib/themeOrgans";
@@ -87,6 +92,49 @@ function SkillsOrgan(p: OrganProps) {
   );
 }
 
+/** Archived habits named on the theme page, the latest first; the rest are on «Привычки». */
+const ARCHIVE_SHOWN = 10;
+
+/**
+ * `habits` (2027-01-02): every habit he keeps beside his values and skills — what he builds, what he holds out against,
+ * the prayers — and those that went to the archive. A name opens its window.
+ */
+function HabitsOrgan(p: OrganProps) {
+  const hs = habitRows(p.life), { days } = p.life;
+  const old = p.life.habits.filter((h) => h.status === "archived").sort((a, b) => (b.archivedOn ?? "").localeCompare(a.archivedOn ?? "") || a.title.localeCompare(b.title, "ru"));
+  const groups = [
+    { key: "growing", label: "полезные", list: hs.filter((h) => h.kind === "good") },
+    { key: "keeping", label: "держусь", list: hs.filter((h) => h.kind === "bad") },
+    { key: "wanted", label: "намаз", list: hs.filter((h) => h.kind === "prayer") },
+    { key: "old", label: "архив", list: old },
+  ].filter((g) => g.list.length);
+  return (
+    <Organ title="Привычки" right={`${hs.length} ведёшь · ${old.length} в архиве`} more="/habits" wide>
+      <div className="g-skills">
+        {groups.map((g) => (
+          <div key={g.key} className={g.key}>
+            <span>{g.label} · {g.list.length}</span>
+            <div>
+              {(g.key === "old" ? g.list.slice(0, ARCHIVE_SHOWN) : g.list).map((h) => {
+                const idle = idleDays(h, days, p.today) ?? 0, run = g.key === "old" ? 0 : streak(h, days, p.today);
+                return (
+                  <button key={h.rel} type="button" className="sk hb" title="История" onClick={() => openHabit(h.title)}>
+                    <b>{h.title}</b>
+                    {run > 0 && <em><FlameIcon />{run}</em>}
+                    {idle >= SWEEP_WARN && <small>{idle} {plural(idle, "день", "дня", "дней")} не делал</small>}
+                  </button>
+                );
+              })}
+              {g.key === "old" && g.list.length > ARCHIVE_SHOWN && <Link className="g-more" to="/habits">ещё {g.list.length - ARCHIVE_SHOWN} →</Link>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="g-cap">Полезная привычка, которую не делал больше {SWEEP_DAYS} дней, сама уходит в архив. Намазы и «держусь» остаются.</p>
+    </Organ>
+  );
+}
+
 const MON = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
 /** `sport`: what he played in 60 days — a day strip and the list: date · what · time · with whom. */
@@ -153,6 +201,7 @@ function NutritionOrgan(p: OrganProps) {
 export const ORGANS: Partial<Record<SectionKey, OrganComponent>> = {
   focus: FocusOrgan,
   skills: SkillsOrgan,
+  habits: HabitsOrgan,
   medical: MedicalOrgan,
   sport: SportOrgan,
   training: TrainingOrgan,

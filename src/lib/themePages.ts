@@ -17,7 +17,7 @@ export const HALAL_PAGE = "Халяль и харам";
 export const SECTION_LABELS: Record<SectionKey, string> = {
   focus: "Колесо фокуса", resource: "Список чтения", wiki: "Своя база знаний", people: "Люди", projects: "Проекты",
   profile: "Профиль", tools: "Инструменты", template: "Опросник", summary: "Сводка проектов", finance: "Деньги",
-  events: "События", skills: "Навыки", nutrition: "Питание", quran: "Коран", names: "99 имён", halal: "Халяль · Харам · Макрух",
+  events: "События", skills: "Навыки", habits: "Привычки", nutrition: "Питание", quran: "Коран", names: "99 имён", halal: "Халяль · Харам · Макрух",
   body: "Тело", medical: "Где болит", circle: "Круг", influence: "Влияние", self: "Состояние", horizon: "Горизонт",
   talks: "Разговоры", career: "Карьера", wishes: "Хочу прожить", library: "Посмотрел и прочитал", sport: "Спорт", training: "Тренировки",
   rings: "Круги", relatives: "Родственники",

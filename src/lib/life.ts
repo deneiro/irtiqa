@@ -47,6 +47,9 @@ export interface Habit {
   source: string | undefined;
   /** Bad habits: `clean_since:` — the day he stopped, in his words. Read only; kept through a rewrite by `extraFm`. */
   cleanSince?: string;
+  /** `archived:` — the day it went to the archive; `resumed:` — the day it was taken back (lib/habitSweep.ts). */
+  archivedOn?: string;
+  resumed?: string;
   body: string;
   /** Frontmatter keys the app does not model, carried through a rewrite untouched. */
   extraFm?: string[];
@@ -441,12 +444,14 @@ export function parseHabit(f: MdFile): Habit {
     created: str(fm.created),
     source: str(fm.source),
     cleanSince: str(fm.clean_since)?.match(/^\d{4}-\d{2}-\d{2}/)?.[0],
+    archivedOn: str(fm.archived)?.match(/^\d{4}-\d{2}-\d{2}/)?.[0],
+    resumed: str(fm.resumed)?.match(/^\d{4}-\d{2}-\d{2}/)?.[0],
     body: body.trim(),
     extraFm: foreignFrontmatter(f.content, HABIT_KEYS),
   };
 }
 
-const HABIT_KEYS = new Set(["title", "type", "theme", "kind", "freq", "time", "status", "created", "source"]);
+const HABIT_KEYS = new Set(["title", "type", "theme", "kind", "freq", "time", "status", "created", "source", "archived", "resumed"]);
 const QUEST_KEYS = new Set(["title", "type", "theme", "status", "created", "due", "project", "source", "goal", "cadence"]);
 
 /**
@@ -483,6 +488,8 @@ export function serializeHabit(h: Omit<Habit, "rel" | "body"> & { body?: string 
   if (h.time) lines.push(`time: ${h.time}`);
   lines.push(`status: ${h.status}`);
   if (h.created) lines.push(`created: ${h.created}`);
+  if (h.resumed) lines.push(`resumed: ${h.resumed}`);
+  if (h.archivedOn) lines.push(`archived: ${h.archivedOn}`);
   if (h.source) lines.push(`source: ${JSON.stringify(h.source)}`);
   lines.push(...(h.extraFm ?? []), "---");
   const body = (h.body ?? "").trim();

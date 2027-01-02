@@ -18,6 +18,7 @@ import QuestPage from "./pages/Quest";
 import HabitWindow from "./components/HabitWindow";
 import SessionNote from "./components/SessionNote";
 import { useSubscriptionCharges } from "./lib/useSubscriptionCharges";
+import { useHabitSweep } from "./lib/useHabitSweep";
 import ThemePage from "./pages/Theme";
 import ThemePartPage from "./pages/ThemePart";
 import PageView from "./pages/Page";
@@ -37,6 +38,7 @@ function Shell() {
   const { t } = useT();
   const loc = useLocation();
   useSubscriptionCharges();
+  useHabitSweep();
 
   useEffect(() => {
     document.documentElement.lang = lang;
