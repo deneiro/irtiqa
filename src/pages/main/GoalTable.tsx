@@ -5,6 +5,7 @@ import { setTaskDone, taskId } from "../../lib/taskIds";
 import { fmt, plainLinks } from "../../lib/dashboard";
 import { isoWeekKey } from "../../lib/goals";
 import { WEEK_ACTIONS, bestStreak, cellFreq, cellHolds, goalTable, incomeByMonth, isGoalId, setCell, setPillarTitle, tableRuns, takeForWeek, weekLines, type CellHabit, type CellRun, type GoalAction, type GoalPillar, type GoalTable as Table } from "../../lib/goalTable";
+import { withStatus } from "../../lib/habitSweep";
 import { openHabit } from "../../lib/habitWindow";
 import { HABIT_DIR, safeFilename, serializeHabit, type Habit, type HabitKind, type Life } from "../../lib/life";
 import { THEMES } from "../../lib/themes";
@@ -36,7 +37,7 @@ const holdsOf = (p: GoalPillar, runs: Runs) => p.actions.filter((a) => cellHolds
 const share = (p: GoalPillar, runs: Runs) => `${p.actions.length ? (holdsOf(p, runs) / p.actions.length) * 100 : 0}%`;
 const runWord = (r: CellRun) => r.unit === "week" ? plural(r.run, "неделя", "недели", "недель") : r.unit === "time" ? plural(r.run, "раз", "раза", "раз") : plural(r.run, "день", "дня", "дней");
 /** What a habit cell says in words. */
-const runSay = (r: CellRun) => r.lost.length ? `нет файла: ${r.lost.join(", ")}` : !r.begun ? "привычка не начата" : `серия ${r.run} ${runWord(r)}`;
+const runSay = (r: CellRun) => r.lost.length ? `нет файла: ${r.lost.join(", ")}` : !r.begun ? (r.habits.length ? "в архиве" : "привычка не начата") : `серия ${r.run} ${runWord(r)}`;
 
 /** The name a habit is linked by: its file. */
 const linkOf = (h: Habit | undefined) => h?.rel.split("/").pop()!.replace(/\.md$/i, "");
@@ -72,7 +73,7 @@ function useGoalWriter(today: string) {
       if (c === undefined || !a.habit || !file) return;
       const old = l.habits.find((x) => x.title === h.title || x.rel === `${HABIT_DIR}/${file}.md`);
       if (!old) await saveText(`${HABIT_DIR}/${file}.md`, serializeHabit({ title: h.title, theme: h.theme, kind: h.kind, freq: cellFreq(a.habit), status: "active", created: today, source: `[[${year}]]` }));
-      else if (old.status !== "active") await saveText(old.rel, serializeHabit({ ...old, status: "active" }));
+      else if (old.status !== "active") await saveText(old.rel, serializeHabit(withStatus(old, "active", today)));
       await saveText(`life/goals/${year}.md`, setCell(c, a.id, a.text, { links: [linkOf(old) ?? file], freq: "" }));
     }),
     rename: (n: number, title: string) => editYear((c) => setPillarTitle(c, n, title)),

@@ -117,7 +117,7 @@ test("themeView keeps every ## section for heading references; no overview is an
 
 test("themeSections: the list in order, retired keys dropped, unknown strings kept as heading references", () => {
   const p = overview('sections: [focus, "Как я меняюсь", state, year, reverend, habits, skills, focus]', "");
-  assert.deepEqual(themeSections(p), ["focus", "Как я меняюсь", "skills"]);
+  assert.deepEqual(themeSections(p), ["focus", "Как я меняюсь", "habits", "skills"]);
   assert.deepEqual(themeSections(overview("", "")), ["resource", "wiki", "people"]);
   assert.equal(isSectionKey("focus"), true);
   assert.equal(isSectionKey("state"), false);

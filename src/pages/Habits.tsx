@@ -4,6 +4,9 @@ import { FlameIcon } from "../components/GameBits";
 import { Block, SceneFrame, SceneNumber, SceneTitle, SideCard } from "./main/Scene";
 import { useDayEdit } from "./main/Play";
 import { habitHistory } from "../lib/habitHistory";
+import { SWEEP_DAYS, SWEEP_WARN, idleDays, lastKept, withStatus } from "../lib/habitSweep";
+import { shortDate } from "../lib/themeNumbers";
+import { themeUrl } from "../lib/vault";
 import { openHabit } from "../lib/habitWindow";
 import { askOf } from "../lib/game";
 import { PRAYER_ORDER, cell, type Cell } from "../lib/dashboard";
@@ -11,7 +14,7 @@ import { withMark, type DayMark } from "../lib/life";
 import { useStore } from "../store";
 import { THEMES, themeColor } from "../lib/themes";
 import { useT } from "../lib/i18n";
-import { WEEKDAYS_RU, addDays } from "../lib/dates";
+import { WEEKDAYS_RU, addDays, plural } from "../lib/dates";
 import { HABIT_DIR, HABIT_TIMES, byHabitTime, habitTimeLabel, type HabitTime, habitDue, habitRate, markOf, safeFilename, serializeHabit, streak, type Habit, type HabitKind, type HabitStatus } from "../lib/life";
 import { Link } from "react-router-dom";
 import SourceLink from "../components/SourceLink";
@@ -43,7 +46,6 @@ export default function HabitsPage() {
   const [form, setForm] = useState<Form>(EMPTY);
   const [editing, setEditing] = useState<string | null>(null); // rel
   const [err, setErr] = useState<string | null>(null);
-  const [showArchived, setShowArchived] = useState(false);
 
   const habits = life?.habits ?? [];
   const lifeOrEmpty = useMemo(() => life ?? ({ days: new Map(), habits: [] } as unknown as NonNullable<typeof life>), [life]);
@@ -64,7 +66,7 @@ export default function HabitsPage() {
       await reload();
     } catch (e) { setErr(String(e)); }
   };
-  const setStatus = (h: Habit, status: HabitStatus) => void write(h, { status });
+  const setStatus = (h: Habit, status: HabitStatus) => void write(h, withStatus(h, status, today));
 
   const submit = async () => {
     const title = form.title.trim();
@@ -115,6 +117,7 @@ export default function HabitsPage() {
     const s = streak(h, daysNow, today);
     const rate = habitRate(h, daysNow, today);
     const bad = h.kind === "bad";
+    const idle = idleDays(h, daysNow, today) ?? 0;
     const state = m === "done" ? (bad ? "чисто" : h.kind === "prayer" ? "вовремя" : "сделал") : m === "failed" ? (bad ? "срыв" : h.kind === "prayer" ? "пропустил" : "не сделал") : m === "late" ? "поздно" : "";
     const dueToday = live && habitDue(h, today);
     return (
@@ -131,6 +134,7 @@ export default function HabitsPage() {
           {live && <em className={s > 0 ? "on" : ""}><FlameIcon />{s}</em>}
           {live && <span>макс {habitHistory(h, daysNow, today)?.best?.days ?? 0}</span>}
           {live && <span>{rate.due ? `${Math.round((100 * rate.done) / rate.due)} %` : "—"} за 30 дн</span>}
+          {idle >= SWEEP_WARN && <span className="idle">не делал {idle} {plural(idle, "день", "дня", "дней")} · в архив через {Math.max(1, SWEEP_DAYS + 1 - idle)}</span>}
           <span>{h.theme ? themeLabel(h.theme) : "без темы"} · {habitTimeLabel(h.time)} · {freqLabel(h.freq)}</span>
           {h.source && <span><SourceLink source={h.source} /></span>}
         </div>
@@ -157,7 +161,7 @@ export default function HabitsPage() {
       <div className="g-play">
         <div className="g-top">
           <SceneFrame art={BANNER.habits}>
-            <SceneTitle kicker={`привычки · ${groups.active.length} активных · ${groups.paused.length} на паузе`} title="Привычки" />
+            <SceneTitle kicker={<><Link to={themeUrl("Personal growth")}>← {themeLabel("Personal growth")}</Link> · {groups.active.length} ведёшь · {groups.archived.length} в архиве</>} title="Привычки" />
             {leaders.length > 0 && <div className="g-leaders"><span>самые длинные серии</span>{leaders.map((x) => <div key={x.h.rel}><FlameIcon /><b>{x.n}</b><button className="hb-open" onClick={() => openHabit(x.h.title)}>{x.h.title}</button></div>)}</div>}
             <SceneNumber value={doneToday} unit={` / ${dueToday.length}`} label="сегодня" sub="круг отмечает сегодня, название открывает историю" />
           </SceneFrame>
@@ -213,8 +217,20 @@ export default function HabitsPage() {
         {groups.paused.length > 0 && <Block title={`На паузе · ${groups.paused.length}`}><div className="g-hcards">{groups.paused.map(habitCard)}</div></Block>}
 
         {groups.archived.length > 0 && (
-          <Block title={`Архив · ${groups.archived.length}`} right={<button className="g-link" onClick={() => setShowArchived(!showArchived)}>{showArchived ? "свернуть" : "показать"}</button>}>
-            {showArchived ? <div className="g-hcards">{groups.archived.map(habitCard)}</div> : <p className="g-faint">Привычки, которые больше не ведутся. Отметки остаются в файлах дней.</p>}
+          <Block title={`Архив · ${groups.archived.length}`} right={`полезная привычка приходит сюда сама, если не делал больше ${SWEEP_DAYS} дней`}>
+            <div className="g-hold">
+              {[...groups.archived].sort((a, b) => (b.archivedOn ?? "").localeCompare(a.archivedOn ?? "") || a.title.localeCompare(b.title, "ru")).map((h) => {
+                const x = habitHistory(h, daysNow, today), last = lastKept(h, daysNow, today);
+                const n = (x?.done ?? 0) + (x?.late ?? 0);
+                return (
+                  <div key={h.rel}>
+                    <button type="button" className="hb-open" title="История" onClick={() => openHabit(h.title)}>{h.title}</button>
+                    <small>{last ? `${n} ${plural(n, "раз", "раза", "раз")}, последний — ${shortDate(last)}` : "ни разу"}{h.archivedOn && ` · в архиве с ${shortDate(h.archivedOn)}`}</small>
+                    <span className="acts"><button type="button" onClick={() => setStatus(h, "active")}>вернуть</button><button type="button" title="удалить насовсем" onClick={() => void remove(h)}>удалить</button></span>
+                  </div>
+                );
+              })}
+            </div>
           </Block>
         )}
       </div>

@@ -7,6 +7,7 @@ import { dayToday } from "../lib/maghrib";
 import { setFrontmatterKeys } from "../lib/frontmatter";
 import { rawPageText } from "../lib/rawpage";
 import { NAMES_PAGE, dayOf, isSuraHabit, parseNames, suraHabitTitle, suraPatch, suras, withNameState, type MemoState } from "../lib/quran";
+import { withStatus } from "../lib/habitSweep";
 import { HABIT_DIR, safeFilename, serializeHabit } from "../lib/life";
 import { HALAL_PAGE, halalGroups } from "../lib/themePages";
 import { Inline } from "../pages/theme/parts";
@@ -78,8 +79,8 @@ export function QuranSection() {
             title, theme: "Spirituality & Religion", kind: "good", freq: "daily", status: "active", created: dayToday(),
             source: `[[${s.page.file}]]`, body: `Сура ${s.n}, ${s.ayahs} аятов. Взята учить ${today}.`,
           }));
-        } else if (habit.status !== "active") await saveText(habit.rel, serializeHabit({ ...habit, status: "active" }));
-      } else if (habit && habit.status === "active") await saveText(habit.rel, serializeHabit({ ...habit, status: "archived" }));
+        } else if (habit.status !== "active") await saveText(habit.rel, serializeHabit(withStatus(habit, "active", today)));
+      } else if (habit && habit.status === "active") await saveText(habit.rel, serializeHabit(withStatus(habit, "archived", today)));
       setErr(null);
       await reload();
     } catch (e) { setErr(String(e)); } finally { setBusy(false); }
