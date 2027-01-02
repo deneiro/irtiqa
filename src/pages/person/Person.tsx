@@ -7,6 +7,7 @@ import { pageUrl } from "../../lib/vault";
 import { mediaUrl, openExternal } from "../../lib/native";
 import { rawPageText } from "../../lib/rawpage";
 import { contactEdits } from "../../lib/contact";
+import { openHabit } from "../../lib/habitWindow";
 import { HOUSEHOLD_TAG, RHYTHMS, atHome, buildCircle, cadenceFor, coMet, eventsWith, rhythmDays, tieWarmth, type HabitCount } from "../../lib/circle";
 import { setFrontmatterKeys } from "../../lib/frontmatter";
 import { BANNER, THEME_ART } from "../../assets/play";
@@ -216,7 +217,7 @@ function Proof({ rows, today, none }: { rows: HabitCount[]; today: string; none?
         const w = countWords(r);
         return (
           <div key={r.habit.rel} className="p-prow">
-            <b>{r.habit.title}</b>
+            <b><button type="button" className="hb-open" title="История" onClick={() => openHabit(r.habit.title)}>{r.habit.title}</button></b>
             <span className="p-mbs">{r.beads.map((b) => <i key={b.date} className={`p-mb p-mb-${BEAD[b.cell]}`} title={`${shortWhen(b.date, today)} — ${beadWord(b.cell, r.habit.kind === "bad")}`} />)}</span>
             <span className="p-prow-t">{w.together} <span className="p-x">· {w.apart}</span></span>
           </div>

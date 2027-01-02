@@ -1274,21 +1274,6 @@ export function habitRate(h: Habit, days: Map<string, Day>, upTo: string, n = 30
   return { done, due, unmarked };
 }
 
-export function bestStreak(habit: Habit, days: Map<string, Day>): number {
-  const dates: string[] = [...days.keys()].sort();
-  if (!dates.length) return 0;
-  let best = 0, run = 0;
-  // Walk every calendar day, not only the files: a missing day where the habit was due ends the run.
-  for (let cur = dates[0]; cur <= dates[dates.length - 1]; cur = addDays(cur, 1)) {
-    if (!habitDue(habit, cur)) continue;
-    const d = days.get(cur);
-    const m = d ? markOf(d, habit.title) : undefined;
-    if (m === "done" || m === "late") { run++; best = Math.max(best, run); }
-    else if (m !== "skipped") run = 0;
-  }
-  return best;
-}
-
 // ---------- assembling ----------
 
 export function buildLife(files: MdFile[], media: string[] = []): Life {

@@ -1,3 +1,4 @@
+import { openHabit } from "../../lib/habitWindow";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { addDays } from "../../lib/dates";
@@ -63,7 +64,7 @@ export function TileView({ tile, from, vow }: { tile: Tile; from: string; vow: b
   const cls = ["g-ntile", vow ? "vow" : "", tile.value === "—" ? "none" : "", tile.warn ? "warn" : "", tile.unknown ? "unknown" : ""].filter(Boolean).join(" ");
   return (
     <div className={cls}>
-      <div className="k"><span>{tile.label}</span>{tile.chip === "hot" ? <Status tone="ember">горит</Status> : tile.chip === "behind" ? <Status tone="honey">отстаёт</Status> : null}</div>
+      <div className="k">{tile.habits ? <button type="button" className="hb-open" title="История" onClick={() => openHabit(tile.habits!)}>{tile.label}</button> : <span>{tile.label}</span>}{tile.chip === "hot" ? <Status tone="ember">горит</Status> : tile.chip === "behind" ? <Status tone="honey">отстаёт</Status> : null}</div>
       <div className="v"><b>{tile.value}</b>{tile.unit && <small>{tile.unit}</small>}{tile.sub && <span>{tile.sub}</span>}</div>
       {tile.beads && <Beads cells={tile.beads} from={from} />}
       <div className="n">{tile.note}</div>

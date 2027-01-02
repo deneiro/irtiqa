@@ -15,6 +15,7 @@ import Back from "./components/Back";
 import WheelPage from "./pages/Wheel";
 import EventPage from "./pages/Event";
 import QuestPage from "./pages/Quest";
+import HabitWindow from "./components/HabitWindow";
 import SessionNote from "./components/SessionNote";
 import { useSubscriptionCharges } from "./lib/useSubscriptionCharges";
 import ThemePage from "./pages/Theme";
@@ -104,6 +105,7 @@ function Shell() {
       </main>
       <CommandPalette />
       <SessionNote />
+      <HabitWindow />
     </div>
   );
 }

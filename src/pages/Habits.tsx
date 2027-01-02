@@ -3,6 +3,8 @@ import { BANNER } from "../assets/play";
 import { FlameIcon } from "../components/GameBits";
 import { Block, SceneFrame, SceneNumber, SceneTitle, SideCard } from "./main/Scene";
 import { useDayEdit } from "./main/Play";
+import { habitHistory } from "../lib/habitHistory";
+import { openHabit } from "../lib/habitWindow";
 import { askOf } from "../lib/game";
 import { PRAYER_ORDER, cell, type Cell } from "../lib/dashboard";
 import { withMark, type DayMark } from "../lib/life";
@@ -10,7 +12,7 @@ import { useStore } from "../store";
 import { THEMES, themeColor } from "../lib/themes";
 import { useT } from "../lib/i18n";
 import { WEEKDAYS_RU, addDays } from "../lib/dates";
-import { HABIT_DIR, HABIT_TIMES, byHabitTime, habitTimeLabel, type HabitTime, bestStreak, habitDue, habitRate, markOf, safeFilename, serializeHabit, streak, type Habit, type HabitKind, type HabitStatus } from "../lib/life";
+import { HABIT_DIR, HABIT_TIMES, byHabitTime, habitTimeLabel, type HabitTime, habitDue, habitRate, markOf, safeFilename, serializeHabit, streak, type Habit, type HabitKind, type HabitStatus } from "../lib/life";
 import { Link } from "react-router-dom";
 import SourceLink from "../components/SourceLink";
 import { confirmAction } from "../lib/native";
@@ -106,7 +108,7 @@ export default function HabitsPage() {
     edit((d) => withMark(d, h.title, order[(order.indexOf(markOf(d, h.title)) + 1) % order.length]));
   };
 
-  /** One habit as a card: the tap that marks today, thirty days as beads, the run, and what can be done with it. */
+  /** One habit as a card: the circle marks today, the name opens the history, thirty days as beads, the run, and what can be done with it. */
   const habitCard = (h: Habit) => {
     const live = h.status === "active";
     const m = live ? markOf(day, h.title) : undefined;
@@ -117,15 +119,17 @@ export default function HabitsPage() {
     const dueToday = live && habitDue(h, today);
     return (
       <div key={h.rel} className={`g-hcard ${m ?? "none"}${live ? "" : " idle"}`} style={{ ["--c" as string]: themeColor(h.theme) }}>
-        <button className="hit" type="button" disabled={!dueToday} onClick={() => cycle(h)} aria-label={`${h.title}: ${state || (dueToday ? "не отмечено" : "сегодня не спрашивается")}`}>
-          <span className="ico">{askOf(h).icon ?? h.title.slice(0, 1)}</span>
+        <div className="hit">
+          <button className="ico" type="button" disabled={!dueToday} onClick={() => cycle(h)} aria-label={`${h.title}: ${state || (dueToday ? "не отмечено" : "сегодня не спрашивается")} — отметить`}>{askOf(h).icon ?? h.title.slice(0, 1)}</button>
+          <button className="hb-open" type="button" title="История" onClick={() => openHabit(h.title)}>
           <b>{h.title}</b>
-          <small>{state || (dueToday ? (bad ? "нажми — чисто" : "нажми — сделал") : live ? "сегодня не спрашивается" : h.status === "paused" ? "на паузе" : h.status === "proposed" ? "предложена" : "в архиве")}</small>
-        </button>
+          <small>{state || (dueToday ? "не отмечено" : live ? "сегодня не спрашивается" : h.status === "paused" ? "на паузе" : h.status === "proposed" ? "предложена" : "в архиве")}</small>
+          </button>
+        </div>
         {live && <div className="beads" title="30 дней, слева старые">{last30.map((d) => <i key={d} className={BEAD[cell(life!, h, d, today)]} />)}</div>}
         <div className="meta">
           {live && <em className={s > 0 ? "on" : ""}><FlameIcon />{s}</em>}
-          {live && <span>макс {bestStreak(h, daysNow)}</span>}
+          {live && <span>макс {habitHistory(h, daysNow, today)?.best?.days ?? 0}</span>}
           {live && <span>{rate.due ? `${Math.round((100 * rate.done) / rate.due)} %` : "—"} за 30 дн</span>}
           <span>{h.theme ? themeLabel(h.theme) : "без темы"} · {habitTimeLabel(h.time)} · {freqLabel(h.freq)}</span>
           {h.source && <span><SourceLink source={h.source} /></span>}
@@ -154,8 +158,8 @@ export default function HabitsPage() {
         <div className="g-top">
           <SceneFrame art={BANNER.habits}>
             <SceneTitle kicker={`привычки · ${groups.active.length} активных · ${groups.paused.length} на паузе`} title="Привычки" />
-            {leaders.length > 0 && <div className="g-leaders"><span>самые длинные серии</span>{leaders.map((x) => <div key={x.h.rel}><FlameIcon /><b>{x.n}</b>{x.h.title}</div>)}</div>}
-            <SceneNumber value={doneToday} unit={` / ${dueToday.length}`} label="сегодня" sub="карточка отмечает сегодняшний день нажатием" />
+            {leaders.length > 0 && <div className="g-leaders"><span>самые длинные серии</span>{leaders.map((x) => <div key={x.h.rel}><FlameIcon /><b>{x.n}</b><button className="hb-open" onClick={() => openHabit(x.h.title)}>{x.h.title}</button></div>)}</div>}
+            <SceneNumber value={doneToday} unit={` / ${dueToday.length}`} label="сегодня" sub="круг отмечает сегодня, название открывает историю" />
           </SceneFrame>
           <SideCard kicker={editing ? `правка · ${form.title}` : "новая привычка"}>
             <form className="g-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
@@ -199,7 +203,7 @@ export default function HabitsPage() {
           const of = active.filter((h) => h.kind === kind).sort((x, y) => (kind === "prayer" ? rank(x.title) - rank(y.title) : 0));
           if (!of.length) return null;
           return (
-            <Block key={kind} title={`${title} · ${of.length}`} right={`нажатие отмечает сегодня: ${hint} · бусины — 30 дней`}>
+            <Block key={kind} title={`${title} · ${of.length}`} right={`круг отмечает сегодня: ${hint} · название — история`}>
               <div className="g-hcards">{of.map(habitCard)}</div>
             </Block>
           );

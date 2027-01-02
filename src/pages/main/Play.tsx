@@ -5,6 +5,7 @@ import { useStore } from "../../store";
 import type { Vault } from "../../lib/types";
 import { addDays, plural, weekdayIndex } from "../../lib/dates";
 import { dayMonth, fmt, habitRows, weightNow } from "../../lib/dashboard";
+import { openHabit } from "../../lib/habitWindow";
 import { isoWeekKey, parseGoals, toggleGoalTask } from "../../lib/goals";
 import { trainingFor } from "../../lib/training";
 import { daysToCarry } from "../../lib/carry";
@@ -222,16 +223,16 @@ function PlayDay({ life, vault, today, date, setDate }: { life: Life; vault: Vau
       {error && <p className="g-error" role="alert">Не записал: {error}</p>}
       {day.closed && <p className="g-error">Этот день закрыт — его не правят.</p>}
 
-      <Block title="Намазы" right={`${prayers.filter((h) => markOf(day, h.title) === "done").length} вовремя из ${prayers.length} · нажми: вовремя → поздно → пропустил`}>
+      <Block title="Намазы" right={`${prayers.filter((h) => markOf(day, h.title) === "done").length} вовремя из ${prayers.length} · круг: вовремя → поздно → пропустил · название — история`}>
         <div className="g-prayers">
           {prayers.map((h) => {
             const m = markOf(day, h.title);
             return (
-              <button key={h.title} className={`g-prayer ${m ?? "none"}${open(h.title) ? "" : " early"}`} onClick={() => cycle(h.title, [undefined, "done", "late", "failed"])} aria-label={`${h.title}: ${markLabel(m)}`}>
-                <span className="orb">{m === "done" ? "✓" : m === "late" ? "◔" : m === "failed" ? "✕" : ""}</span>
-                <b>{h.title}</b>
+              <div key={h.title} className={`g-prayer ${m ?? "none"}${open(h.title) ? "" : " early"}`}>
+                <button className="orb" onClick={() => cycle(h.title, [undefined, "done", "late", "failed"])} aria-label={`${h.title}: ${markLabel(m) || "не отмечено"} — отметить`}>{m === "done" ? "✓" : m === "late" ? "◔" : m === "failed" ? "✕" : ""}</button>
+                <button className="hb-open" title="История" onClick={() => openHabit(h.title)}>{h.title}</button>
                 <small>{m ? markLabel(m) : PRAYER_AT[h.title] ? hm(times[PRAYER_AT[h.title]]) : ""}</small>
-              </button>
+              </div>
             );
           })}
         </div>
@@ -240,7 +241,7 @@ function PlayDay({ life, vault, today, date, setDate }: { life: Life; vault: Vau
       {/* two columns, each its own stack: a short block never leaves a hole beside a tall one */}
       <div className="g-two">
         <div className="g-stack">
-          <Block title="Привычки" right={`${good.filter((h) => markOf(day, h.title) === "done").length} / ${good.length}`}>
+          <Block title="Привычки" right={`${good.filter((h) => markOf(day, h.title) === "done").length} / ${good.length} · круг — отметить, название — история`}>
             <div className="g-tiles">
               {good.map((h) => <HabitTile key={h.title} h={h} mark={markOf(day, h.title)} run={streak(h, days, date)} onClick={() => cycle(h.title, [undefined, "done", "failed"])} />)}
               {!good.length && <p className="g-faint">На этот день привычек нет.</p>}
@@ -564,16 +565,19 @@ function AskCard({ date, ask, left, score, closed, nextPrayer, onAnswer, onLater
 
 // ---------- rows of the day ----------
 
+/** A habit as a tile: the circle marks the day, the name opens its history (2027-01-02). */
 export function HabitTile({ h, mark, run, bad = false, onClick }: { h: Habit; mark: DayMark | undefined; run: number; bad?: boolean; onClick: () => void }) {
   const icon = askOf(h).icon;
   const state = mark === "done" ? (bad ? "чисто" : "сделал") : mark === "failed" ? (bad ? "срыв" : "не сделал") : mark === "late" ? "поздно" : mark === "skipped" ? "пропуск" : "";
   return (
-    <button className={`g-tile ${mark ?? "none"}${bad ? " bad" : ""}`} onClick={onClick} aria-label={`${h.title}: ${state || "не отмечено"}`}>
-      <span className="ico">{icon ?? h.title.slice(0, 1)}</span>
-      <b>{h.title}</b>
-      <small>{state || (bad ? "нажми — чисто" : "нажми — сделал")}</small>
-      {run > 0 && <em title={bad ? "Дней без срыва" : "Дней подряд"}><Flame />{run}</em>}
-    </button>
+    <div className={`g-tile ${mark ?? "none"}${bad ? " bad" : ""}`}>
+      <button className="ico" onClick={onClick} title={bad ? "Отметить: чисто → срыв" : "Отметить"} aria-label={`${h.title}: ${state || "не отмечено"} — отметить`}>{icon ?? h.title.slice(0, 1)}</button>
+      <button className="hb-open" title="История" onClick={() => openHabit(h.title)}>
+        <b>{h.title}</b>
+        <small>{state || "не отмечено"}</small>
+        {run > 0 && <em title={bad ? "Дней без срыва" : "Подряд"}><Flame />{run}</em>}
+      </button>
+    </div>
   );
 }
 

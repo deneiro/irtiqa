@@ -10,6 +10,7 @@ import { BANNER } from "../../assets/play";
 import { dayUrl } from "../../components/GameBits";
 import { climbSummary, heights, type DayHeight } from "../../lib/game";
 import { useGame } from "../../lib/useGame";
+import { openHabit } from "../../lib/habitWindow";
 import { useStore } from "../../store";
 import { Block, GameBand, SceneFrame, SceneNumber, SceneTitle, SideCard } from "./Scene";
 
@@ -124,7 +125,7 @@ function Ridge({ days, today }: { days: DayHeight[]; today: string }) {
   );
 }
 
-/** The habits of the week, one circle a day. A tap marks the day — the same marks «Сегодня» and the bot write. */
+/** The habits of the week, one circle a day; a name opens the history. A tap marks the day — the same marks «Сегодня» and the bot write. */
 function WeekGrid({ life, dates, today }: { life: Life; dates: string[]; today: string }) {
   const { saveDayMerged } = useStore();
   const [err, setErr] = useState<string>();
@@ -147,7 +148,7 @@ function WeekGrid({ life, dates, today }: { life: Life; dates: string[]; today: 
           return [
             <span key={kind} className="grp" style={{ gridColumn: `1 / span ${dates.length + 1}` }}>{kind === "prayer" ? "Намаз" : kind === "bad" ? "Держусь" : "Полезные"}</span>,
             ...of.flatMap((h) => [
-              <span key={h.rel} className="nm">{h.title}</span>,
+              <button key={h.rel} className="nm hb-open" title="История" onClick={() => openHabit(h.title)}>{h.title}</button>,
               ...dates.map((d) => {
                 const v = cell(life, h, d, today);
                 if (v === "future" || (v === "skip" && (offWeekday(h, d) || Array.isArray(h.freq)))) return <span key={h.rel + d} className="c off" />;

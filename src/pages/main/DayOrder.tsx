@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { currentRow, orderRows, type OrderItem, type OrderRow } from "../../lib/order";
 import type { Day, Habit } from "../../lib/life";
+import { openHabit } from "../../lib/habitWindow";
 import { TaskLine } from "./parts";
 
 const STATE_WORD: Record<OrderRow["state"], string> = { done: "сделано", late: "поздно", failed: "не сделано", open: "" };
@@ -52,7 +53,10 @@ export default function DayOrder({ items, day, habits, date, onHabit, onTask, on
                 <span className="n">{r.n}</span>
                 <span className="box">{r.state === "done" || r.state === "late" ? "✓" : r.state === "failed" ? "×" : ""}</span>
                 <span className="t">{r.kind === "task" ? <TaskLine text={r.label} today={date} /> : r.label}{r.note && <small>{r.note}</small>}</span>
-                {i === now ? <em>сейчас</em> : r.state !== "open" && r.state !== "done" ? <em className={r.state}>{STATE_WORD[r.state]}</em> : null}
+                <span className="end">
+                  {r.kind === "habit" && <button type="button" className="hist" title="История" aria-label={`История: ${r.title}`} onClick={(e) => { e.stopPropagation(); openHabit(r.title); }} onKeyDown={(e) => e.stopPropagation()}>история</button>}
+                  {i === now ? <em>сейчас</em> : r.state !== "open" && r.state !== "done" ? <em className={r.state}>{STATE_WORD[r.state]}</em> : null}
+                </span>
               </div>
             </li>
           ))}
